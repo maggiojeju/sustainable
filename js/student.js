@@ -1,12 +1,43 @@
-import * as db from './db.js';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS } from './content.js';
-import { createRunner } from './runner.js';
-import { parseCard, drawCard, downloadCanvas } from './cards.js';
+import * as db from './db.js?v=2';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel } from './content.js?v=2';
+import { createRunner } from './runner.js?v=2';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=2';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
 let config = {};
 let stopWatchers = [];
+let preview = false; // 교사 계정으로 로그인한 브라우저는 잠금 없이 미리 보기
+
+// ---------- 강사 진행에 맞춘 잠금 ----------
+function curSession() { return Number(config.currentSession) || 1; }
+function curStepIndex(n) {
+  const steps = stepsOf(n);
+  const i = steps.indexOf(config.currentStep);
+  return i < 0 ? 0 : i;
+}
+function sessionOpen(n) { return preview || n <= curSession(); }
+function stepOpen(n, key) {
+  if (preview || n < curSession()) return true;
+  if (n > curSession()) return false;
+  return stepsOf(n).indexOf(key) <= curStepIndex(n);
+}
+function applyLocks(root = app) {
+  const host = root.matches?.('[data-session]') ? root : root.querySelector('[data-session]');
+  const n = Number(host?.dataset.session);
+  if (!n) return null;
+  let firstNew = null;
+  root.querySelectorAll('[data-step]').forEach((sec) => {
+    const open = stepOpen(n, sec.dataset.step);
+    if (open && sec.classList.contains('locked') && !firstNew) firstNew = sec;
+    sec.classList.toggle('locked', !open);
+  });
+  return firstNew;
+}
+function lockedPage(n) {
+  return h(`<section class="card center locked-page"><h2>🔒 ${n}차시는 아직 열리지 않았어요</h2>
+    <p>선생님이 다음으로 넘기면 자동으로 열려요. 지금은 <a href="#/s/${curSession()}">${curSession()}차시</a>를 함께해요!</p></section>`);
+}
 
 // ---------- 작은 도우미 ----------
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -143,7 +174,7 @@ function missionBlock(session) {
     <ol class="hints" hidden></ol>
   </section>`);
   const runner = createRunner(wrap.querySelector('.runner-host'), {
-    code: prog.code || m.starter,
+    code: localStorage.getItem(`draft:${session}`) || prog.code || m.starter,
     height: Math.min(520, 40 + m.starter.split('\n').length * 21),
     onOutput: (out, code, isErr) => {
       const done = !isErr && checkMission(m.check, out, code);
@@ -153,6 +184,9 @@ function missionBlock(session) {
       saveProgress(session, { code, ...(done ? { missionDone: true } : {}) });
     },
   });
+  const ta = wrap.querySelector('.code');
+  let draftTimer = null;
+  ta.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => localStorage.setItem(`draft:${session}`, ta.value), 400); });
   let hintShown = 0;
   const hintsEl = wrap.querySelector('.hints');
   wrap.querySelector('.hint-btn').onclick = () => {
@@ -160,7 +194,7 @@ function missionBlock(session) {
     if (hintShown < m.hints.length) { hintsEl.appendChild(h(`<li>${esc(m.hints[hintShown])}</li>`)); hintShown += 1; }
     if (hintShown >= m.hints.length) wrap.querySelector('.hint-btn').disabled = true;
   };
-  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('처음 코드로 되돌릴까요?')) runner.code = m.starter; };
+  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('처음 코드로 되돌릴까요?')) { runner.code = m.starter; localStorage.removeItem(`draft:${session}`); } };
   wrap.querySelector('.card-btn').onclick = () => {
     if (!runner.output.trim()) { toast('먼저 ▶ 실행을 눌러 결과를 만들어 주세요.'); return; }
     openCardModal(session, runner.output);
@@ -220,29 +254,34 @@ function renderHome() {
 
 function renderDay(day) {
   const d = DAYS.find((x) => x.day === day) || DAYS[0];
-  const el = h(`<div><img class="slide small" src="assets/title.png" alt="">
+  const el = h(`<div><img class="slide" src="assets/title.png" alt="디지털새싹 파이썬 환경 지킴이">
     <h1>${d.label}</h1><div class="session-list"></div></div>`);
   const list = el.querySelector('.session-list');
   d.sessions.forEach((n) => {
     const s = SESSIONS[n];
     const pr = localProgress(n);
-    list.appendChild(h(`<a class="session-item ${config.currentSession === n ? 'current' : ''}" href="#/s/${n}">
+    const open = sessionOpen(n);
+    list.appendChild(h(`<a class="session-item ${curSession() === n ? 'current' : ''} ${open ? '' : 'locked-item'}" ${open ? `href="#/s/${n}"` : ''}>
       <span class="num">${n}차시</span><span class="t">${esc(s.title)}</span><span class="g">${esc(s.goal)}</span>
-      <span class="badge">${pr.missionDone ? '🃏 미션 클리어' : config.currentSession === n ? '지금 수업' : ''}</span></a>`));
+      <span class="badge">${!open ? '🔒' : pr.missionDone ? '🃏 미션 클리어' : curSession() === n ? '지금 수업' : ''}</span></a>`));
   });
   app.replaceChildren(el);
 }
 
 // ---------- 화면: 1일차 1교시 ----------
 function renderOrientation(step) {
-  const i = Math.max(0, ORIENTATION_STEPS.findIndex((s) => s.key === step));
+  let i = Math.max(0, ORIENTATION_STEPS.findIndex((s) => s.key === step));
+  while (i > 0 && !stepOpen(1, ORIENTATION_STEPS[i].key)) i -= 1; // 선생님이 아직 열지 않은 화면이면 열린 곳까지
   const cur = ORIENTATION_STEPS[i];
-  const el = h(`<div class="orient">
-    <nav class="steps">${ORIENTATION_STEPS.map((s, j) => `<a href="#/s/1/${s.key}" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}">${j + 1}. ${s.label}</a>`).join('')}</nav>
+  const next = ORIENTATION_STEPS[i + 1];
+  const el = h(`<div class="orient" data-orient="1">
+    <nav class="steps">${ORIENTATION_STEPS.map((s, j) => stepOpen(1, s.key)
+      ? `<a href="#/s/1/${s.key}" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}">${j + 1}. ${s.label}</a>`
+      : `<span class="step-locked">🔒 ${j + 1}. ${s.label}</span>`).join('')}</nav>
     <div class="step-body"></div>
     <div class="row between">
       ${i > 0 ? `<a class="btn ghost" href="#/s/1/${ORIENTATION_STEPS[i - 1].key}">← 이전</a>` : '<span></span>'}
-      ${i < ORIENTATION_STEPS.length - 1 ? `<a class="btn" href="#/s/1/${ORIENTATION_STEPS[i + 1].key}">다음 →</a>` : ''}
+      ${next ? (stepOpen(1, next.key) ? `<a class="btn" href="#/s/1/${next.key}">다음 →</a>` : '<span class="muted">🔒 선생님이 넘기면 다음 화면이 열려요</span>') : ''}
     </div></div>`);
   const body = el.querySelector('.step-body');
   const surveyUrl = config.preSurveyUrl || SITE.preSurvey;
@@ -307,7 +346,7 @@ function renderOrientation(step) {
   } else if (cur.key === 'go') {
     body.appendChild(h(`<section class="card big-text center"><h2>🚀 이제 실습 시작!</h2>
       <p>LearnX에서 슬라이드를 보고 도전 문제를 풀고, 웹앱에서 퀴즈와 미션을 해요.<br>두 창을 오가며 진행합니다.</p>
-      <div class="row center"><a class="btn big" href="#/s/2">2차시로 가기 →</a><a class="btn ghost big" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX ↗</a></div></section>`));
+      <div class="row center">${sessionOpen(2) ? '<a class="btn big" href="#/s/2">2차시로 가기 →</a>' : '<span class="muted">🔒 선생님이 2차시를 열면 시작해요</span>'}<a class="btn ghost big" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX ↗</a></div></section>`));
   }
   app.replaceChildren(el);
 }
@@ -316,27 +355,30 @@ function renderOrientation(step) {
 function renderSession(n, sub) {
   const s = SESSIONS[n];
   if (!s) { renderHome(); return; }
+  if (!sessionOpen(n)) { app.replaceChildren(lockedPage(n)); return; }
   if (s.orientation) { renderOrientation(sub || 'title'); return; }
   const day = DAYS.find((d) => d.sessions.includes(n));
   const el = h(`<div class="session">
     <header class="session-head"><a href="#/day/${day.day}" class="muted">← ${day.label}</a>
       <h1><span class="num">${n}차시</span> ${esc(s.title)}</h1><p class="goal">학습 목표: ${esc(s.goal)}</p></header>
   </div>`);
-  const add = (x) => x && el.appendChild(x);
-  add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'));
+  el.dataset.session = n;
+  const add = (x, step) => { if (!x) return; x.dataset.step = step; el.appendChild(x); };
+  add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'), 'warm');
   add(h(`<section class="card learnx"><h2>📘 LearnX 실습</h2><p>${esc(s.learnx)}</p>
-    <a class="btn" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`));
-  add(quizBlock(n, 'mid', '🧩 중간 퀴즈: 결과를 맞혀라'));
-  add(missionBlock(n));
-  if (s.planning) add(planningBlock(n));
-  add(thinkBlock(n));
-  if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`));
-  add(quizBlock(n, 'exit', '🏁 마무리 퀴즈'));
-  if (s.final) add(h('<section class="card center"><h2>🏆 마지막은 카훗!</h2><p>선생님 화면의 카훗 PIN을 입력해서 이틀 동안 배운 것을 겨뤄요.</p><a class="btn big" href="#/gallery">🖼️ 친구 게임 플레이하러 가기</a></section>'));
+    <a class="btn" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`), 'learnx');
+  add(quizBlock(n, 'mid', '🧩 중간 퀴즈: 결과를 맞혀라'), 'mid');
+  add(missionBlock(n), 'mission');
+  if (s.planning) add(planningBlock(n), 'mission');
+  add(thinkBlock(n), 'think');
+  if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`), 'think');
+  add(quizBlock(n, 'exit', '🏁 마무리 퀴즈'), 'exit');
+  if (s.final) add(h('<section class="card center"><h2>🏆 마지막은 카훗!</h2><p>선생님 화면의 카훗 PIN을 입력해서 이틀 동안 배운 것을 겨뤄요.</p><a class="btn big" href="#/gallery">🖼️ 친구 게임 플레이하러 가기</a></section>'), 'exit');
+  applyLocks(el);
   const prevN = n - 1, nextN = n + 1;
   el.appendChild(h(`<div class="row between">
     ${SESSIONS[prevN] ? `<a class="btn ghost" href="#/s/${prevN}">← ${prevN}차시</a>` : '<span></span>'}
-    ${SESSIONS[nextN] ? `<a class="btn" href="#/s/${nextN}">${nextN}차시 →</a>` : ''}</div>`));
+    ${SESSIONS[nextN] && sessionOpen(nextN) ? `<a class="btn" href="#/s/${nextN}">${nextN}차시 →</a>` : ''}</div>`));
   app.replaceChildren(el);
   window.scrollTo(0, 0);
 }
@@ -494,16 +536,48 @@ function route() {
   else renderHome();
 }
 
+// 선생님이 차시·단계를 넘기면 학생 화면이 따라가기
+function onPaceChange(prevSession, prevStep) {
+  if (preview) return;
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const view = parts[0] || 'home';
+  const viewing = view === 's' ? Number(parts[1]) : null;
+  const now = curSession();
+  if (now !== prevSession) {
+    // 지난 차시를 다시 보고 있던 학생은 그대로 두고, 방금까지 수업하던 화면에 있던 학생만 새 차시로 이동
+    if (viewing === prevSession || view === 'home' || view === 'day' || (viewing && viewing > now)) {
+      location.hash = now === 1 ? `#/s/1/${config.currentStep || 'title'}` : `#/s/${now}`;
+      toast(`${now}차시가 열렸어요!`);
+      if (location.hash === `#/s/${now}`) route();
+    }
+    return;
+  }
+  if (config.currentStep === prevStep) { if (view === 'home' || view === 'day') route(); return; }
+  if (viewing === 1 && now === 1) {
+    location.hash = `#/s/1/${config.currentStep || 'title'}`;
+    return;
+  }
+  if (viewing === now) {
+    const opened = applyLocks();
+    if (opened) { opened.scrollIntoView({ behavior: 'smooth', block: 'start' }); toast(`${stepLabel(now, config.currentStep)} 단계가 열렸어요!`); }
+  }
+}
+
 async function start() {
   app.innerHTML = '<p class="muted">불러오는 중…</p>';
-  await db.init();
+  const u = await db.init();
+  preview = !!(u && !u.isAnonymous);
   renderTopbar();
+  if (preview) { const b = document.getElementById('who'); b.insertAdjacentHTML('afterbegin', '<span class="chip warn">교사 미리보기 (잠금 없음)</span> '); }
   db.watchDoc('config', 'app', (c) => {
     const first = !config.__loaded;
+    const prevSession = curSession();
+    const prevStep = config.currentStep;
     config = { ...(c || {}), __loaded: true };
     bannerEl.hidden = !config.banner;
     bannerEl.textContent = config.banner || '';
-    if (first || !location.hash || location.hash === '#/' || location.hash.startsWith('#/day')) route();
+    if (first) { route(); return; }
+    onPaceChange(prevSession, prevStep);
   });
   window.addEventListener('hashchange', route);
 }

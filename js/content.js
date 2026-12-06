@@ -335,3 +335,18 @@ export const PARTS = [
   { s: 7, name: '퀴즈 배틀', grammar: 'if, elif, else' },
   { s: 10, name: '쓰레기섬 탈출 게임', grammar: '전부 조립!' },
 ];
+
+// 강사 진행 단계 (교사용 리모컨으로 넘김)
+export const STEP_LABELS = { warm: '시작 퀴즈', learnx: 'LearnX 실습', mid: '중간 퀴즈', mission: '미션', think: '생각·게임', exit: '마무리 퀴즈' };
+export function stepsOf(n) {
+  if (n === 1) return ORIENTATION_STEPS.map((x) => x.key);
+  const s = SESSIONS[n];
+  if (!s) return [];
+  const has = (st) => (s.quizzes || []).some((q) => q.stage === st);
+  return ['warm', 'learnx', 'mid', 'mission', 'think', 'exit'].filter((k) =>
+    k === 'learnx' || (k === 'mission' ? (s.mission || s.planning) : k === 'think' ? (s.think || s.game) : has(k)));
+}
+export function stepLabel(n, key) {
+  if (n === 1) return (ORIENTATION_STEPS.find((x) => x.key === key) || {}).label || key;
+  return STEP_LABELS[key] || key;
+}

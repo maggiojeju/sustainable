@@ -1,10 +1,10 @@
-import * as db from './db.js';
-import { DAYS, SESSIONS, SITE } from './content.js';
+import * as db from './db.js?v=2';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel } from './content.js?v=2';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const say = (el, msg, ok = true) => { el.textContent = msg; el.className = 'note ' + (ok ? 'good' : 'bad'); };
+const say = (el, msg, ok = true) => { el.textContent = msg; el.classList.remove('good', 'bad'); el.classList.add('note', ok ? 'good' : 'bad'); };
 
 async function start() {
   const user = await db.init({ teacher: true });
@@ -29,6 +29,12 @@ async function render() {
   const cfg = (await db.getDoc('config', 'app').catch(() => null)) || {};
   const sessionOptions = Object.entries(SESSIONS).map(([n, s]) => `<option value="${n}" ${Number(n) === cfg.currentSession ? 'selected' : ''}>${n}차시 ${esc(s.title)}</option>`).join('');
   const el = h(`<div>
+    <section class="card remote"><h2>🎮 진행 리모컨</h2>
+      <p class="muted">학생은 여기서 연 단계까지만 볼 수 있어요. 지난 차시는 언제든 다시 볼 수 있어요.</p>
+      <div class="remote-now"></div>
+      <div class="row"><button class="btn ghost r-prev">◀ 이전 단계</button><button class="btn big r-next">다음 단계 열기 ▶</button></div>
+      <div class="remote-steps"></div><p class="note r-note"></p></section>
+
     <section class="card"><h2>🕹️ 수업 진행</h2>
       <form class="stack cfg-live">
         <label>오늘 <select name="currentDay">${DAYS.map((d) => `<option value="${d.day}" ${d.day === cfg.currentDay ? 'selected' : ''}>${d.label}</option>`).join('')}</select></label>
@@ -60,11 +66,50 @@ async function render() {
       <div class="moderate"></div></section>
   </div>`);
 
+  // ---- 진행 리모컨 ----
+  const order = [];
+  Object.keys(SESSIONS).map(Number).sort((a, b) => a - b).forEach((n) => stepsOf(n).forEach((k) => order.push([n, k])));
+  const dayOf = (n) => (DAYS.find((d) => d.sessions.includes(n)) || DAYS[0]).day;
+  let pos = { session: Number(cfg.currentSession) || 1, step: cfg.currentStep || stepsOf(Number(cfg.currentSession) || 1)[0] };
+  const idx = () => Math.max(0, order.findIndex(([n, k]) => n === pos.session && k === pos.step));
+  const paint = () => {
+    const [n, k] = order[idx()];
+    el.querySelector('.remote-now').innerHTML = `<p class="big-now">지금: <b>${n}차시 ${esc(SESSIONS[n].title)}</b> · <b>${esc(stepLabel(n, k))}</b>까지 열림</p>`;
+    el.querySelector('.remote-steps').innerHTML = stepsOf(n).map((key, i) => {
+      const open = i <= stepsOf(n).indexOf(k);
+      return `<button class="chip ${open ? 'good' : ''}" data-k="${key}">${open ? '✅' : '🔒'} ${esc(stepLabel(n, key))}</button>`;
+    }).join(' ');
+    el.querySelectorAll('.remote-steps [data-k]').forEach((b) => { b.onclick = () => go(order.findIndex(([m, kk]) => m === n && kk === b.dataset.k)); });
+    el.querySelector('.r-prev').disabled = idx() === 0;
+    el.querySelector('.r-next').disabled = idx() === order.length - 1;
+    const nx = order[idx() + 1];
+    el.querySelector('.r-next').textContent = nx ? `다음 열기 ▶ ${nx[0] !== n ? nx[0] + '차시 ' : ''}${stepLabel(nx[0], nx[1])}` : '마지막 단계';
+  };
+  const rNote = el.querySelector('.r-note');
+  const go = async (i) => {
+    if (i < 0 || i >= order.length) return;
+    const [n, k] = order[i];
+    try {
+      await db.setDoc('config', 'app', { currentSession: n, currentStep: k, currentDay: dayOf(n) });
+      pos = { session: n, step: k };
+      const sel = el.querySelector('[name=currentSession]'); if (sel) sel.value = String(n);
+      const ds = el.querySelector('[name=currentDay]'); if (ds) ds.value = String(dayOf(n));
+      paint();
+      say(rNote, `학생 화면에 ${n}차시 ${stepLabel(n, k)}까지 열었어요.`);
+    } catch (err) { say(rNote, '저장 실패: ' + err.message, false); }
+  };
+  el.querySelector('.r-next').onclick = () => go(idx() + 1);
+  el.querySelector('.r-prev').onclick = () => go(idx() - 1);
+  paint();
+
   el.querySelector('.cfg-live').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     try {
-      await db.setDoc('config', 'app', { currentDay: Number(f.get('currentDay')), currentSession: Number(f.get('currentSession')), banner: f.get('banner').trim() });
+      const ns = Number(f.get('currentSession'));
+      const patch = { currentDay: Number(f.get('currentDay')), currentSession: ns, banner: f.get('banner').trim() };
+      if (ns !== pos.session) { patch.currentStep = stepsOf(ns)[0]; pos = { session: ns, step: patch.currentStep }; paint(); }
+      await db.setDoc('config', 'app', patch);
       say(e.target.querySelector('.note'), '적용했어요. 학생 화면에 바로 반영돼요.');
     } catch (err) { say(e.target.querySelector('.note'), '저장 실패 (교사 계정이 규칙에 등록됐는지 확인): ' + err.message, false); }
   };
