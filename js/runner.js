@@ -1,5 +1,5 @@
 // 파이썬 실행기: 코드 편집기 + 실행 결과 창 + 입력 칸 (+ turtle·게임 그림판)
-import { createGfx } from './gfx.js?v=37';
+import { createGfx } from './gfx.js?v=39';
 const DEFAULT_PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.27.8/';
 const params = new URLSearchParams(location.search);
 export const PYODIDE_URL = params.get('pyodide') || DEFAULT_PYODIDE;
@@ -14,9 +14,9 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
       <span class="runner-status"></span>
     </div>
     <div class="runner-body">
-      <div class="runner-left"><div class="code-wrap"><pre class="code-hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" style="height:${height}px"></textarea></div></div>
-      <div class="runner-right">
-        <div class="gfx-host" hidden></div>
+      <div class="runner-code"><div class="code-wrap"><pre class="code-hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" style="height:${height}px"></textarea></div></div>
+      <div class="gfx-host" hidden></div>
+      <div class="runner-io">
         <div class="console" aria-live="polite"></div>
         <form class="input-row" hidden>
           <span class="prompt"></span>
@@ -118,7 +118,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     runBtn.disabled = true;
     stopBtn.disabled = false;
     status.textContent = '파이썬 준비 중… (처음 한 번은 10초쯤 걸려요)';
-    worker = new Worker(new URL('./py-worker.js?v=37', import.meta.url));
+    worker = new Worker(new URL('./py-worker.js?v=39', import.meta.url));
     const id = runId;
     worker.onmessage = (e) => {
       const m = e.data;
@@ -164,7 +164,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     status.textContent = '실행 중';
     worker.postMessage({ type: 'input', value: v });
   });
-  // 거북이·게임 그림이 나오는 코드는 PC에서 코드(왼쪽)와 그림·실행 결과(오른쪽)를 나란히 보여 줌
+  // 거북이·게임 그림이 나오는 코드는 PC에서 코드 아래에 그림(왼쪽)과 실행 결과·입력 칸(오른쪽)을 나란히 보여 줌
   const GFX_RE = /^\s*(import|from)\s+[^\n#]*\b(turtle|game)\b/m;
   const layout = () => host.classList.toggle('has-gfx', GFX_RE.test(ta.value));
   ta.addEventListener('input', layout);
