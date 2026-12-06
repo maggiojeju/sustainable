@@ -128,7 +128,7 @@ function drawEnding(c, d) {
 
 // ---------- 게임 화면 카드 ----------
 function drawScreen(c, d) {
-  frame(c, ['#d9dde5', '#4a5162', '#22252d'], 'rgba(124,252,154,.25)');
+  frame(c, ['#d9dde5', '#4a5162', '#22252d'], 'rgba(124,252,154,.25)', '▶ GAME SCREEN');
   const ax = 44, ay = 100, aw = W - 88, ah = H - 190;
   c.fillStyle = '#0b0f0c'; roundRect(c, ax, ay, aw, ah, 18); c.fill();
   c.save(); roundRect(c, ax, ay, aw, ah, 18); c.clip();
@@ -142,12 +142,11 @@ function drawScreen(c, d) {
   c.fillStyle = 'rgba(0,0,0,.25)';
   for (let y = ay; y < ay + ah; y += 4) c.fillRect(ax, y, aw, 2);
   c.restore();
-  c.fillStyle = '#fff'; c.font = `bold 22px ${FONT}`; c.textAlign = 'left'; c.fillText('▶ GAME SCREEN', 50, 60);
-  c.fillStyle = '#3cff78'; c.beginPath(); c.arc(W - 64, 60, 8, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3cff78'; c.beginPath(); c.arc(W - 64, 70, 8, 0, Math.PI * 2); c.fill();
 }
 
 // ---------- 부품 ----------
-function frame(c, [light, mid, dark], glow) {
+function frame(c, [light, mid, dark], glow, title = '쓰레기섬 탈출') {
   c.fillStyle = '#0f1021'; c.fillRect(0, 0, W, H);
   const g = c.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, light); g.addColorStop(0.35, mid); g.addColorStop(0.65, dark); g.addColorStop(1, mid);
@@ -164,7 +163,7 @@ function frame(c, [light, mid, dark], glow) {
   c.strokeStyle = light; c.lineWidth = 3; roundRect(c, 24, 24, W - 48, H - 48, 24); c.stroke();
   c.shadowBlur = 0;
   c.fillStyle = light; c.font = `900 22px ${FONT}`; c.textAlign = 'left';
-  c.fillText('쓰레기섬 탈출', 50, 70);
+  c.fillText(title, 50, 70);
 }
 function badge(c, x, y, r) {
   c.save(); c.translate(x, y);
