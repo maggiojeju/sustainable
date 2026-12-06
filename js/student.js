@@ -1,7 +1,7 @@
-import * as db from './db.js?v=5';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel, stepPos, dayOfSession } from './content.js?v=5';
-import { createRunner } from './runner.js?v=5';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=5';
+import * as db from './db.js?v=6';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel, stepPos, dayOfSession } from './content.js?v=6';
+import { createRunner } from './runner.js?v=6';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=6';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -572,7 +572,9 @@ function sendView(n, k) {
   clearTimeout(sendTimer);
   sendTimer = setTimeout(async () => {
     lastSent = key;
-    const patch = { viewSession: n, viewStep: k, viewAt: Date.now(), currentSession: n, currentStep: k, currentDay: dayOfSession(n) };
+    const patch = { viewSession: n, viewStep: k, viewAt: Date.now() };
+    const cur = stepPos(config.currentSession || 1, config.currentStep || stepsOf(config.currentSession || 1)[0]);
+    if (stepPos(n, k) > cur) Object.assign(patch, { currentSession: n, currentStep: k, currentDay: dayOfSession(n) });
     try { await db.setDoc('config', 'app', patch); } catch (e) { toast('학생 화면 맞추기 실패: ' + e.message); }
   }, 700);
 }

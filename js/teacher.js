@@ -1,5 +1,5 @@
-import * as db from './db.js?v=5';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=5';
+import * as db from './db.js?v=6';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=6';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -30,9 +30,10 @@ async function render() {
   const sessionOptions = Object.entries(SESSIONS).map(([n, s]) => `<option value="${n}" ${Number(n) === cfg.currentSession ? 'selected' : ''}>${n}차시 ${esc(s.title)}</option>`).join('');
   const el = h(`<div>
     <section class="card remote"><h2>🎮 진행 리모컨</h2>
-      <p class="muted">[다음]을 누르면 학생 화면이 선생님이 보는 단계로 따라오고, 거기까지 열려요. [이전]으로 돌아가면 학생도 같이 돌아가고 그 뒤 단계는 다시 잠겨요. 학생 화면 미리보기(교사 로그인)에서 넘기거나 스크롤해도 따라와요.</p>
+      <p class="muted">[다음]을 누르면 학생 화면이 선생님이 보는 단계로 따라오고, 거기까지 열려요. [이전]으로 돌아가면 학생도 같이 돌아가지만, 이미 연 단계는 열린 채로 있어요. 잠그고 싶으면 [이 단계 뒤 잠그기]를 누르세요. 학생 화면 미리보기(교사 로그인)에서 넘기거나 스크롤해도 따라와요.</p>
       <div class="remote-now"></div>
-      <div class="row"><button class="btn ghost r-prev">◀ 이전 단계</button><button class="btn big r-next">다음 ▶</button><button class="btn ghost r-reset">⏮ 처음으로 (모두 잠그기)</button></div>
+      <div class="row"><button class="btn ghost r-prev">◀ 이전 단계</button><button class="btn big r-next">다음 ▶</button></div>
+      <div class="row"><button class="btn ghost r-lock">🔒 이 단계 뒤 잠그기</button><button class="btn ghost r-unlock">🔓 다음 단계 미리 열기</button><button class="btn ghost r-reset">⏮ 처음으로 (모두 잠그기)</button></div>
       <div class="remote-steps"></div><p class="note r-note"></p></section>
 
     <section class="card"><h2>🕹️ 수업 진행</h2>
@@ -86,6 +87,8 @@ async function render() {
     el.querySelector('.r-prev').disabled = viewIdx === 0;
     el.querySelector('.r-next').disabled = viewIdx === order.length - 1;
     const nx = order[viewIdx + 1];
+    el.querySelector('.r-lock').disabled = openIdx <= viewIdx;
+    el.querySelector('.r-unlock').disabled = openIdx >= order.length - 1;
     el.querySelector('.r-next').textContent = nx ? `다음 ▶ ${nx[0] !== n ? nx[0] + '차시 ' : ''}${stepLabel(nx[0], nx[1])}` : '마지막 단계';
   };
   const save = async (patch, msg) => {
@@ -94,18 +97,29 @@ async function render() {
   };
   const go = (i) => {
     if (i < 0 || i >= order.length) return;
-    viewIdx = i; openIdx = i; // 학생은 선생님이 보는 단계까지만: 이전으로 가면 뒤 단계는 다시 잠김
+    viewIdx = i;
     const [n, k] = order[i];
-    const sel = el.querySelector('[name=currentSession]'); if (sel) sel.value = String(n);
-    const ds = el.querySelector('[name=currentDay]'); if (ds) ds.value = String(dayOfSession(n));
-    save({ viewSession: n, viewStep: k, viewAt: Date.now(), currentSession: n, currentStep: k, currentDay: dayOfSession(n) },
-      `학생 화면을 ${n}차시 ${stepLabel(n, k)}(으)로 옮겼어요. 그 뒤 단계는 잠겨 있어요.`);
+    const patch = { viewSession: n, viewStep: k, viewAt: Date.now() };
+    if (i > openIdx) { openIdx = i; Object.assign(patch, { currentSession: n, currentStep: k, currentDay: dayOfSession(n) }); }
+    const sel = el.querySelector('[name=currentSession]'); if (sel) sel.value = String(order[openIdx][0]);
+    const ds = el.querySelector('[name=currentDay]'); if (ds) ds.value = String(dayOfSession(order[openIdx][0]));
+    save(patch, `학생 화면을 ${n}차시 ${stepLabel(n, k)}(으)로 옮겼어요.`);
+  };
+  // 지금 보는 단계 뒤를 잠그거나 다음 단계를 미리 열기
+  const setOpen = (i, msg) => {
+    openIdx = Math.max(0, Math.min(order.length - 1, i));
+    const [n, k] = order[openIdx];
+    save({ currentSession: n, currentStep: k, currentDay: dayOfSession(n) }, msg);
   };
   el.querySelector('.r-next').onclick = () => go(viewIdx + 1);
   el.querySelector('.r-prev').onclick = () => go(viewIdx - 1);
+  el.querySelector('.r-lock').onclick = () => setOpen(viewIdx, '지금 화면 뒤 단계를 잠갔어요.');
+  el.querySelector('.r-unlock').onclick = () => setOpen(openIdx + 1, '다음 단계를 열었어요. 학생 화면은 그대로예요.');
   el.querySelector('.r-reset').onclick = () => {
     if (!confirm('학생 화면을 1차시 첫 화면으로 되돌리고 나머지를 모두 잠글까요? (학생들이 푼 기록은 지워지지 않아요)')) return;
-    go(0);
+    viewIdx = 0; openIdx = 0;
+    const [n0, k0] = order[0];
+    save({ viewSession: n0, viewStep: k0, viewAt: Date.now(), currentSession: n0, currentStep: k0, currentDay: 1 }, '처음으로 되돌리고 나머지를 잠갔어요.');
   };
   // 다른 탭(학생 화면 미리보기)에서 옮긴 것도 리모컨에 반영
   db.watchDoc('config', 'app', (c) => {
