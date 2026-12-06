@@ -75,7 +75,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     runBtn.disabled = true;
     stopBtn.disabled = false;
     status.textContent = '파이썬 준비 중… (처음 한 번은 10초쯤 걸려요)';
-    worker = new Worker(new URL('./py-worker.js?v=4', import.meta.url));
+    worker = new Worker(new URL('./py-worker.js?v=5', import.meta.url));
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.type === 'ready') status.textContent = '실행 중';
