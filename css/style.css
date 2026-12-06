@@ -221,3 +221,4 @@ body.present .dist-row .db { height: 24px; }
 .todo p { margin: 4px 0 0; font-size: .9rem; }
 .todo .hl-blank { background: rgba(255, 82, 82, .75); color: #fff; border-radius: 3px; padding: 0 3px; }
 .todo .hl-line-demo { background: rgba(255, 210, 60, .45); border-left: 3px solid #ffd23f; padding: 0 4px; }
+body.present .timeline li { grid-template-columns: 200px 1fr; }
