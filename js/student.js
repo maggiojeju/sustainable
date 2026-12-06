@@ -1,7 +1,7 @@
-import * as db from './db.js?v=28';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=28';
-import { createRunner } from './runner.js?v=28';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=28';
+import * as db from './db.js?v=29';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=29';
+import { createRunner } from './runner.js?v=29';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=29';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -547,6 +547,9 @@ function renderDay(day) {
       <span class="num">${n}차시</span><span class="t">${esc(s.title)}</span><span class="g">${esc(s.goal)}</span>
       <span class="badge">${!open ? '🔒' : pr.missionDone ? '🃏 미션 클리어' : curSession() === n ? '지금 수업' : ''}</span></a>`));
   });
+  if (present && canControl) list.querySelectorAll('a.session-item[href]').forEach((a) => {
+    a.onclick = (e) => { e.preventDefault(); presentJump(Number(a.getAttribute('href').split('/')[2])); };
+  });
   app.replaceChildren(el);
 }
 
@@ -959,9 +962,17 @@ function markPresent() {
 }
 async function presentMove(d) {
   if (!canControl) return;
-  const order = allSteps();
   const [n, k] = viewPos();
-  const i = Math.max(0, Math.min(order.length - 1, stepPos(n, k) + d));
+  return presentGo(stepPos(n, k) + d);
+}
+// 목차에서 차시·단계를 눌러 바로 이동 (▶처럼, 학생에게 열린 곳보다 앞이면 거기까지 열림)
+function presentJump(n, k) {
+  if (!canControl) return;
+  return presentGo(stepPos(n, k || stepsOf(n)[0]));
+}
+async function presentGo(target) {
+  const order = allSteps();
+  const i = Math.max(0, Math.min(order.length - 1, target));
   const [n2, k2] = order[i];
   const patch = { viewSession: n2, viewStep: k2, viewAt: Date.now() };
   const cur = stepPos(config.currentSession || 1, config.currentStep || stepsOf(Number(config.currentSession) || 1)[0]);
@@ -970,11 +981,29 @@ async function presentMove(d) {
   followView();
   try { await db.setDoc('config', 'app', patch); } catch (e) { toast('넘기기 실패: ' + e.message); }
 }
+function openPresentToc() {
+  document.querySelector('.modal.toc')?.remove();
+  const [vn, vk] = viewPos();
+  const m = h(`<div class="modal toc"><div class="modal-box wide">
+    <div class="row between"><h3>📋 목차 <small class="muted">누르면 바로 그 화면으로 가요</small></h3><button class="btn ghost close">닫기</button></div>
+    ${DAYS.map((d) => `<h4>${d.label}</h4><div class="toc-list">${d.sessions.map((n) => `<div class="toc-row ${n === vn ? 'on' : ''}">
+      <button class="toc-sess" data-n="${n}"><b>${n}차시</b> ${esc(SESSIONS[n].title)}</button>
+      <div class="toc-steps">${stepsOf(n).map((k) => `<button class="chip toc-step ${n === vn && k === vk ? 'on' : ''}" data-n="${n}" data-k="${k}">${esc(stepLabel(n, k))}</button>`).join('')}</div>
+    </div>`).join('')}</div>`).join('')}
+  </div></div>`);
+  m.querySelector('.close').onclick = () => m.remove();
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelectorAll('.toc-sess, .toc-step').forEach((b) => {
+    b.onclick = () => { m.remove(); presentJump(Number(b.dataset.n), b.dataset.k); };
+  });
+  document.body.appendChild(m);
+}
 function setupPresent() {
   const bar = h(`<div class="present-bar">
     ${canControl ? '<button class="btn ghost pb-prev" title="← 키">◀</button>' : ''}
     <span class="pb-label"></span>
     ${canControl ? '<button class="btn pb-next" title="→ 또는 스페이스">▶</button>' : '<span class="muted">선생님 화면을 따라가요</span>'}
+    ${canControl ? '<button class="btn ghost pb-toc" title="T 키">📋 목차</button>' : ''}
     <button class="btn ghost pb-full" title="F 키">⛶ 전체 화면</button>
     ${canControl ? '<span class="pb-open muted"></span>' : ''}</div>`);
   document.body.appendChild(bar);
@@ -982,12 +1011,15 @@ function setupPresent() {
   if (canControl) {
     bar.querySelector('.pb-prev').onclick = () => presentMove(-1);
     bar.querySelector('.pb-next').onclick = () => presentMove(1);
+    bar.querySelector('.pb-toc').onclick = openPresentToc;
   }
   document.addEventListener('keydown', (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); presentMove(1); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); presentMove(-1); }
     else if (e.key === 'f' || e.key === 'F') bar.querySelector('.pb-full').click();
+    else if ((e.key === 't' || e.key === 'T') && canControl) openPresentToc();
+    else if (e.key === 'Escape') document.querySelector('.modal.toc')?.remove();
   });
 }
 let lastSent = '';
