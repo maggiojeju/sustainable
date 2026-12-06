@@ -1,0 +1,336 @@
+// 수업 내용: 차시별 퀴즈, 이야기, 미션 코드
+// 퀴즈의 일화와 환경 사실은 출처를 확인한 것만 넣었습니다. (README의 출처 목록 참고)
+
+export const SITE = {
+  title: '파이썬 환경 지킴이',
+  shortLink: '숏.한국/인공지능/애월중',
+  learnx: 'https://www.learnx.kr/',
+  preSurvey: 'https://newsac.kosac.re.kr/public/survey',
+};
+
+export const DAYS = [
+  { day: 1, label: '1일차', sessions: [1, 2, 3, 4, 5] },
+  { day: 2, label: '2일차', sessions: [6, 7, 8, 9, 10] },
+];
+
+// stage: warm(시작 퀴즈) · mid(실습 중간 퀴즈) · exit(마무리 퀴즈)
+export const SESSIONS = {
+  1: {
+    title: '오리엔테이션',
+    goal: '수업 소개, 사전설문, LearnX 로그인',
+    orientation: true,
+  },
+  2: {
+    title: '프로그래밍의 세계로',
+    goal: '기본 출력문과 변수',
+    learnx: '출력 → 변수와 대입연산자 → 변수와 문자 함께 출력 → 도전',
+    think: '바이브 코딩(말로 설명하면 AI가 코드를 짜 주는 방식)이 흔해진 지금, 프로그래밍 언어를 배우는 의미는 뭘까?',
+    game: null,
+    quizzes: [
+      { stage: 'warm', q: '파이썬(Python)이라는 이름은 어디서 왔을까?', choices: ['비단뱀', '영국 코미디 프로그램', '그리스 신화 속 괴물', '만든 사람의 반려동물'], answer: 1,
+        explain: '만든 사람 귀도 반 로섬이 영국 코미디 "몬티 파이선의 비행 서커스" 대본을 읽던 중이라, 짧고 조금 신비로운 이름으로 골랐대요. (Python 공식 FAQ)' },
+      { stage: 'warm', q: '파이썬은 언제 만들기 시작했을까?', choices: ['1969년 달 착륙 해', '1989년 크리스마스 휴가', '2007년 아이폰이 나온 해', '2016년 알파고 대국 해'], answer: 1,
+        explain: '귀도 반 로섬이 1989년 크리스마스 휴가 때 "시간이 남아서" 만들기 시작했고, 1991년 2월에 공개했어요. 기존 언어 ABC의 불편한 점을 고칠 수 없어서 새로 만든 거예요.' },
+      { stage: 'mid', q: '실행 결과는?', code: 'a = 5\na = 1\nprint(a)', choices: ['5', '1', '6', '오류'], answer: 1,
+        explain: '변수는 상자! 새 값을 넣으면 예전 값은 사라져요. 게임에서 레벨업할 때 level = 2 로 바꾸는 것과 같아요.' },
+      { stage: 'mid', q: '아이폰 앱을 만들 때 주로 쓰는 언어는?', choices: ['Swift', 'SQL', 'R', 'Scratch'], answer: 0,
+        explain: '언어마다 잘하는 분야가 달라요. 파이썬은 AI·데이터, JavaScript는 웹페이지, Kotlin은 안드로이드 앱, C#은 Unity 게임, SQL은 데이터베이스에 많이 쓰여요.' },
+      { stage: 'exit', q: '실행 결과는?', code: 'name = "펭수"\nprint(f"안녕 {name}!")', choices: ['안녕 {name}!', '안녕 펭수!', '안녕 name!', '오류'], answer: 1,
+        explain: 'f-string 안의 { } 자리에 변수 값이 들어가요.' },
+    ],
+    mission: {
+      title: '내 캐릭터 상태창 만들기',
+      story: '쓰레기섬에 떨어진 나. 살아남으려면 먼저 내 캐릭터부터 만들어야 한다!',
+      starter: `name = "___"          # 내 캐릭터 이름
+job = "분리수거 마스터"   # 직업도 바꿔 보세요
+level = 1
+hp = 100
+weapon = "___"        # 내 무기 (예: 찌그러진 텀블러)
+print("+----------------------------+")
+print(f"|  {name}  Lv.{level}")
+# 여기에 직업, HP, 무기를 출력하는 줄을 써 보세요
+
+print("+----------------------------+")
+level = 2
+print(f"띠링! 레벨업! 이제 Lv.{level}")
+print(f"CARD|{name}|{job}|Lv.{level}|HP {hp}|{weapon}")`,
+      check: { out: ['CARD\\|', 'HP'], outNot: ['___'], codeMin: { 'print': 7 } },
+      hints: ['"___" 를 지우고 내 이름과 무기를 따옴표 안에 써요.', 'print(f"|  직업 : {job}") 처럼 써 보세요.', '실행 결과 맨 아래 CARD| 줄이 나오면 [카드로 만들기]를 눌러요!'],
+    },
+  },
+  3: {
+    title: '연산으로 키우는 코딩 감각',
+    goal: '산술 연산과 계산 결과 출력',
+    learnx: '덧셈 · 뺄셈 · 곱셈 · 나눗셈 · 제곱 · 몫 · 나머지 → 도전 → 파이그래머',
+    think: '사칙연산 중 나머지(%)는 프로그래밍에서 어디에 쓰일까?',
+    game: '파이그래머 보드블록 게임',
+    quizzes: [
+      { stage: 'warm', q: '2014년 싸이 "강남스타일"이 유튜브 조회수 카운터의 최대값을 넘었어요. 그 숫자는 약 얼마?', choices: ['약 2억', '약 21억', '약 210억', '약 2,100억'], answer: 1,
+        explain: '2,147,483,647! 카운터가 담을 수 있는 숫자 크기를 넘어서 유튜브가 "업그레이드해야 한다"고 발표했어요. 숫자를 담는 칸에도 크기가 있답니다. (CBS News)' },
+      { stage: 'mid', q: 'print(7 // 2) 의 결과는?', choices: ['3.5', '3', '1', '14'], answer: 1, explain: '// 는 몫! 7을 2로 나누면 몫이 3이에요.' },
+      { stage: 'mid', q: 'print(7 % 2) 의 결과는?', choices: ['3', '1', '0', '3.5'], answer: 1, explain: '% 는 나머지! 7 = 2×3 + 1 이니까 1이에요.' },
+      { stage: 'mid', q: 'print(2 ** 3) 의 결과는?', choices: ['6', '5', '8', '9'], answer: 2, explain: '** 는 거듭제곱! 2×2×2 = 8' },
+      { stage: 'exit', q: '어떤 수가 짝수인지 알아낼 때 가장 쓸모 있는 연산은?', choices: ['%', '**', '+', '//'], answer: 0,
+        explain: '수 % 2 가 0이면 짝수! 나머지는 짝·홀 판별, 시계(60분 → 1시간), 차례 돌리기(1, 2, 3, 1, 2, 3…)에 많이 쓰여요.' },
+    ],
+    mission: {
+      title: '매점 영수증 + 데미지 계산기',
+      story: '전투 전 매점 쇼핑! 진짜 영수증처럼 출력하고, 보스를 몇 번 때려야 하는지 계산하라.',
+      starter: `ramen = 1500
+cola = 2000
+jelly = 1200
+total = ___                 # 컵라면 2개 + 콜라 + 젤리
+change = 10000 - total
+print("====== 애월중 매점 영수증 ======")
+print(f"컵라면 x2      {ramen * 2}원")
+print(f"콜라 x1        {cola}원")
+print(f"젤리 x1        {jelly}원")
+print("------------------------------")
+print(f"합계           {total}원")
+print(f"거스름돈       {change}원")
+print(f" = 1000원 {___}장 + 동전 {___}원")   # 몫과 나머지!
+
+attack = 27
+damage = attack * 2 - 4
+boss_hp = 320
+print(f"텀블러 공격! {damage} 데미지!")
+print(f"{boss_hp // damage}번 때려도 보스 HP가 {___} 남는다")`,
+      check: { out: ['합계\\s+6200원', '1000원 3장', '동전 800원', 'HP가 20'], outNot: [] },
+      hints: ['total = ramen * 2 + cola + jelly', '1000원 몇 장? change // 1000, 남는 동전은 change % 1000', '보스 남은 HP는 boss_hp % damage'],
+    },
+  },
+  4: {
+    title: '입력으로 소통하는 코드',
+    goal: '자료형, 입력받아 저장하기, 자료형 변환',
+    learnx: '자료형 → 입력 방법 → 자료형 변환(int, float, str) → 도전',
+    think: '왜 입력값은 다 문자열로 받게 되어 있을까? 자료형 변환은 언제 필요할까?',
+    game: null,
+    quizzes: [
+      { stage: 'warm', q: '파이썬 3에서 input()이 무엇이든 "문자열"로 받는 이유는?', choices: ['예전 파이썬 2의 input()은 입력한 글자를 코드로 실행해 버려서, 일단 글자로 받도록 바꿨다', '컴퓨터는 원래 숫자를 못 읽어서', '키보드에 숫자 키가 없던 시절의 흔적이라서', '그냥 우연이다'], answer: 0,
+        explain: '파이썬 2의 input()은 입력을 코드처럼 실행했어요. 위험하고 헷갈려서, 파이썬 3에서는 "전부 글자로 받고, 숫자가 필요하면 int()로 바꿔라"로 정했어요. (PEP 3111)' },
+      { stage: 'warm', q: '1996년 유럽의 아리안 5 로켓이 발사 약 37초 만에 폭발한 원인은?', choices: ['64비트 실수를 16비트 정수로 바꾸다 숫자가 넘쳐서', '연료가 부족해서', '새와 부딪혀서', '번개를 맞아서'], answer: 0,
+        explain: '값이 너무 커서 16비트 정수 칸에 들어가지 못했어요. 자료형 변환을 대충 하면 로켓도 떨어집니다. (아리안 5 조사 보고서)' },
+      { stage: 'mid', q: '실행 결과는?', code: 'print("3" + "2")', choices: ['5', '32', '오류', '"3""2"'], answer: 1, explain: '문자열끼리 + 는 이어 붙이기! 숫자로 더하려면 int("3") + int("2")' },
+      { stage: 'mid', q: 'int("사랑") 을 실행하면?', choices: ['0', '사랑', '오류', '2'], answer: 2, explain: '숫자로 바꿀 수 없는 글자라서 ValueError 오류가 나요.' },
+      { stage: 'exit', q: 'power = input() 에 20을 입력했어요. print(power * 2) 의 결과는?', choices: ['40', '2020', '오류', '22'], answer: 1,
+        explain: '"20"은 글자라서 * 2 하면 두 번 이어 붙여요. 오늘 미션의 그 버그!' },
+    ],
+    mission: {
+      title: '캐릭터 생성기 + "공격력 2020" 버그 잡기',
+      story: '친구가 이름과 공격력을 입력하면 캐릭터가 태어난다. 그런데… 레벨업을 했더니 공격력이 이상하다?!',
+      starter: `name = input("캐릭터 이름: ")
+power = input("공격력 (1~50): ")
+print(f"{name} 탄생! 공격력 {power}")
+print(f"레벨업! 공격력이 {power * 2}이(가) 되었다")
+# 공격력 20을 넣었는데 2020이 나온다면? 버그를 고쳐 보세요!
+print(f"CARD|{name}|신입 용사|Lv.2|HP 100|공격력 {power * 2}")`,
+      check: { code: ['int\\('], out: ['CARD\\|'] },
+      hints: ['먼저 그대로 실행해서 20을 넣어 보세요. 무슨 일이 생기나요?', 'input()은 무조건 글자(str)로 받아요.', 'power = int(input("공격력 (1~50): "))'],
+    },
+  },
+  5: {
+    title: '나도 이제 진짜 논리왕',
+    goal: '관계 연산과 논리 연산',
+    learnx: '관계 연산(> < >= <= == !=) → 논리 연산(and, or) → 관계&논리 → 파이그래머',
+    think: '자료형을 왜 나눠야 했을까? True와 False도 하나의 자료형인 이유는?',
+    game: '파이그래머',
+    quizzes: [
+      { stage: 'warm', q: '컴퓨터는 결국 모든 것을 무엇으로 저장할까?', choices: ['0과 1', '가와 나', '빨강과 파랑', '낮과 밤'], answer: 0, explain: '0과 1, 거짓과 참! 오늘 배우는 True/False가 컴퓨터 생각의 가장 작은 단위예요.' },
+      { stage: 'mid', q: 'print(3 > 3) 의 결과는?', choices: ['True', 'False', '3', '오류'], answer: 1, explain: '3은 3보다 크지 않아요. 같거나 크면 >= 를 써요.' },
+      { stage: 'mid', q: 'print(bool(-10)) 의 결과는?', choices: ['True', 'False', '-10', '오류'], answer: 0, explain: '0만 False! 음수도 0이 아니니까 True예요.' },
+      { stage: 'mid', q: 'print(bool("")) 의 결과는?', choices: ['True', 'False', '""', '오류'], answer: 1, explain: '빈 문자열은 "없음"이라서 False예요.' },
+      { stage: 'exit', q: '라벨을 뗐고(True) 찌그러뜨리지는 않았어요(False). label and crushed 는?', choices: ['True', 'False'], answer: 1, explain: 'and는 둘 다 True여야 True! 페트라곤의 약점 공격은 실패…' },
+    ],
+    mission: {
+      title: '몬스터 약점 스캐너',
+      story: '쓰레기 몬스터 "페트라곤"의 약점을 찾아라. 스캐너는 True / False 로만 대답한다.',
+      starter: `monster = "페트라곤"
+label = input("라벨을 뜯었나? (y/n): ") == "y"
+crushed = input("찌그러뜨렸나? (y/n): ") == "y"
+print(f"{monster} 약점 공격 성공: {label ___ crushed}")   # and? or?
+power = int(input("내 공격력: "))
+print(f"한 방에 쓰러뜨릴 수 있나? {power ___ 50}")        # 비교 연산자를 넣어요`,
+      check: { code: ['\\band\\b|\\bor\\b', '>=|<=|>|<|=='], codeNot: ['___'], out: ['True|False'] },
+      hints: ['둘 다 해야 성공이면 and, 하나만 해도 되면 or', '공격력이 50 이상이면? power >= 50'],
+    },
+  },
+  6: {
+    title: '반복의 힘으로 코드 레벨업',
+    goal: 'for문과 while문으로 반복 처리',
+    learnx: 'for문 → 반복 끝난 다음 이어서 하기 → while문 → 미션 코드이썬',
+    think: '반복문은 for, while 두 가지뿐일까? 무한히 실행되면 어떤 문제가 생길까?',
+    game: '미션 코드이썬',
+    quizzes: [
+      { stage: 'warm', q: '애플의 옛 본사(1997~2017) 주소는?', choices: ['1 Infinite Loop (무한 반복 1번지)', '1 Hacker Way', '1600 Amphitheatre Parkway', '1 Microsoft Way'], answer: 0,
+        explain: '"무한 반복 1번지"라니, 개발자다운 주소죠. 1 Hacker Way는 메타, 1600 Amphitheatre Parkway는 구글 본사 주소예요.' },
+      { stage: 'mid', q: 'for i in range(5): print(i) 에서 마지막으로 출력되는 숫자는?', choices: ['5', '4', '6', '0'], answer: 1, explain: 'range(5)는 0, 1, 2, 3, 4. 5개지만 0부터 시작해요.' },
+      { stage: 'mid', q: 'while True: print("사랑해!") 를 실행하면?', choices: ['한 번 출력', '5번 출력', '멈출 때까지 계속 출력', '오류'], answer: 2,
+        explain: '조건이 늘 True라 끝나지 않아요. 웹앱 실행기에서는 [■ 멈추기]로 세울 수 있어요.' },
+      { stage: 'exit', q: '"보스 HP가 0보다 큰 동안 계속 공격"에 더 어울리는 반복문은?', choices: ['for', 'while'], answer: 1, explain: '횟수가 정해져 있으면 for, 조건이 참인 동안이면 while!' },
+    ],
+    mission: {
+      title: '로딩바 + 보스 체력바',
+      story: '게임 로딩 화면과, 엔터를 칠 때마다 줄어드는 보스 체력바를 만들어라.',
+      starter: `for i in range(___):
+    print("게임 로딩 중 " + "■" * (i + 1) + "□" * (9 - i))
+
+boss_hp = 10
+while boss_hp > 0:
+    print("페트라곤 HP " + "█" * boss_hp + "░" * (10 - boss_hp))
+    input("엔터를 눌러 공격!")
+    boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요
+print("페트라곤을 쓰러뜨렸다!")`,
+      check: { code: ['for ', 'while '], codeNot: ['___'], out: ['쓰러뜨렸다'] },
+      hints: ['로딩바는 10칸: range(10)', 'boss_hp = boss_hp - 2', '무한 반복이 되면 [■ 멈추기]!'],
+    },
+  },
+  7: {
+    title: '생각하는 코드, 조건문 완전 정복',
+    goal: '선택 구조와 중첩 제어 구조',
+    learnx: 'if → if-else → if-elif-else → 중첩 → break → 미션 코드이썬',
+    think: 'if만 여러 개 나열하는 것과 if-elif-else, 그리고 중첩은 어떻게 다를까?',
+    game: '미션 코드이썬',
+    quizzes: [
+      { stage: 'warm', q: '1947년 하버드의 Mark II 컴퓨터 작업 일지에 "버그가 발견된 첫 실제 사례"로 붙여진 것은?', choices: ['개미', '나방', '거미', '바퀴벌레'], answer: 1,
+        explain: '진짜 나방이었어요! 다만 "버그"라는 말은 에디슨 시절부터 이미 쓰였대요. 유명한 이야기도 확인해 보면 더 재밌죠. (스미스소니언)' },
+      { stage: 'mid', q: '등교까지 7분 남았어요. 출력은?', code: 'a = 7\nif a > 10:\n    print("샤워")\nelif a > 5:\n    print("머리 감기")\nelse:\n    print("바로 출발")', choices: ['샤워', '머리 감기', '바로 출발', '머리 감기, 바로 출발'], answer: 1, explain: '위에서부터 처음 맞는 조건 하나만 실행돼요.' },
+      { stage: 'mid', q: 'elif를 if로 바꾸면? 출력은?', code: 'a = 7\nif a > 5:\n    print("A")\nif a > 1:\n    print("B")', choices: ['A만', 'B만', 'A와 B 둘 다', '아무것도 안 나옴'], answer: 2, explain: 'if를 나열하면 조건마다 따로 검사해서 둘 다 실행돼요. 그래서 elif가 필요해요!' },
+      { stage: 'exit', q: 'break 의 역할은?', choices: ['반복을 즉시 끝낸다', '프로그램을 지운다', '한 줄 띄운다', '반복을 처음부터 다시 한다'], answer: 0, explain: '해양 청소 로봇이 쓰레기통이 꽉 차면 break로 멈췄죠!' },
+    ],
+    mission: {
+      title: '퀴즈 배틀: 정답이 곧 공격이다',
+      story: '페트라곤이 분리배출 문제로 공격해 온다. 정답이면 반사, 틀리면 내 HP가 깎인다!',
+      starter: `my_hp = 3
+answer = input("페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투): ")
+if answer == "2":
+    print("반사 성공! 페트라곤에게 30 데미지")
+elif ___:
+    my_hp = my_hp - 1
+    print(f"으악! 뼈는 음식물이 아니다. 남은 HP {my_hp}")
+___:
+    print("버튼을 잘못 눌렀다! 턴을 넘긴다")`,
+      check: { code: ['\\bif\\b', '\\belif\\b', '\\belse\\b'], codeNot: ['___'], out: ['데미지|HP|턴'] },
+      hints: ['틀린 답은 answer == "1"', '나머지 모든 경우는 else:', '문제를 하나 더 만들어 보세요!'],
+    },
+  },
+  8: {
+    title: '환경 보호 예시 프로젝트',
+    goal: '실생활 문제를 해결하는 프로그램 읽고 고치기',
+    learnx: '잘못된 재활용 → 쓰레기섬 영상 → 분리배출 영상 → 실행-프로그램 → 실행-프로젝트(토론)',
+    think: '재활용을 열심히 하는데 왜 쓰레기는 줄지 않을까?',
+    game: null,
+    quizzes: [
+      { stage: 'warm', q: '"태평양 쓰레기섬"은 걸어 다닐 수 있는 섬이다?', choices: ['O', 'X'], answer: 1,
+        explain: '대부분 눈에 잘 안 보이는 작은 플라스틱 조각이라, 배로 지나가도 거의 안 보일 수 있어요. "섬"보다 "플라스틱 수프"에 가까워요. (NOAA)' },
+      { stage: 'warm', q: '2024년 전 세계 데이터센터가 쓴 전기는 세계 전체 전기의 약 몇 %?', choices: ['0.01%', '1.5%', '30%', '70%'], answer: 1,
+        explain: '약 415TWh, 1.5%예요. 2030년엔 약 2배가 될 거라는 전망도 있어요. AI와 코딩도 환경과 무관하지 않아요. (IEA)' },
+      { stage: 'mid', q: '전 세계 플라스틱 쓰레기 중 실제로 재활용되는 비율은?', choices: ['9%', '30%', '50%', '90%'], answer: 0, explain: 'OECD(2022) 기준 9%뿐! 나머지는 매립, 소각되거나 자연으로 새어 나가요.' },
+      { stage: 'mid', q: '분리배출 도우미의 while 분리배출: 은 몇 차시에 만든 부품일까?', choices: ['2차시 출력', '4차시 입력', '6차시 반복', '7차시 조건문'], answer: 2, explain: '6차시 보스 체력바와 같은 while! 이미 여러분이 만든 부품이에요.' },
+      { stage: 'exit', q: '치킨 뼈는 어디에 버릴까?', choices: ['음식물 쓰레기', '종량제 봉투(일반쓰레기)', '플라스틱', '종이류'], answer: 1, explain: '뼈, 달걀·조개 껍데기, 복숭아 씨 등은 종량제 봉투에 버려요. (서울시 분리배출 가이드, 제주 기준은 직접 확인해 보세요)' },
+    ],
+    mission: {
+      title: '분리배출 도우미 업그레이드',
+      story: 'learnX의 분리배출 도우미에 기능을 더하라. 모르는 쓰레기를 넣으면 안내하는 else, 그리고 새 품목 하나 이상!',
+      starter: `분리배출 = True
+print("--- 올바른 분리배출 도우미 가동합니다 ---")
+
+while 분리배출:
+    쓰레기 = input("쓰레기 종류 입력 (플라스틱 / 페트병 / 종료): ")
+    if 쓰레기 == "플라스틱":
+        print("깨끗이 씻어서 버리기!")
+    elif 쓰레기 == "페트병":
+        print("라벨 뜯고 찌그러뜨려서 버리기!")
+    elif 쓰레기 == "종료":
+        분리배출 = False
+        print("도우미를 종료합니다. 지구를 아껴줘서 고마워요!")
+    # 새 품목을 elif로 추가하고, 모르는 쓰레기는 else로 안내해 보세요`,
+      check: { code: ['\\belse\\s*:'], codeMin: { 'elif': 3 }, out: ['종료합니다'] },
+      hints: ['elif 쓰레기 == "치킨 뼈": print("종량제 봉투에!")', 'else: print("올바른 종류를 입력해주세요.")', '마지막에 "종료"를 입력해야 끝나요.'],
+    },
+  },
+  9: {
+    title: '환경 보호 프로젝트 기획',
+    goal: '문제 탐색과 주제 선정, 게임 설계',
+    learnx: '문제 탐색(SDGs) → 문제 탐색 보드(조별) → 주제 선정 → 아이디어 → 의사코드',
+    think: '우리가 찾은 환경 문제를 게임으로 바꾸면, 보스와 무기는 무엇이 될까?',
+    game: null,
+    planning: true,
+    quizzes: [
+      { stage: 'warm', q: '"우리는 매주 신용카드 한 장 분량의 플라스틱을 먹는다"는 말은?', choices: ['확실한 사실', '과장·논란이 있는 주장', '완전히 지어낸 말'], answer: 1,
+        explain: '2019년 WWF 보고서의 "주 5g" 추정에서 나왔지만 다른 과학자들이 반박했어요. "숨으로 마신다" 버전은 숫자를 잘못 읽어 생긴 오류로 정정됐고요. (Full Fact)' },
+      { stage: 'warm', q: '"2050년엔 바다에 물고기보다 플라스틱이 많아진다"는 말은?', choices: ['확정된 미래', '여러 추정을 겹쳐 계산한 전망', '근거가 전혀 없는 말'], answer: 1,
+        explain: '2016년 엘렌 맥아더 재단의 "무게 기준" 전망이에요. 가정이 많아 확실한 예측은 아니지만, 플라스틱 오염이 심각하다는 점은 사실이에요. (CBC 팩트체크)' },
+      { stage: 'mid', q: '영수증은 어디에 버릴까?', choices: ['종이류', '종량제 봉투(일반쓰레기)', '플라스틱', '비닐'], answer: 1, explain: '감열지 영수증은 재활용이 안 되는 종이예요.' },
+      { stage: 'exit', q: '환경 사실 대회에 낼 수 있는 출처는?', choices: ['환경부·국제기구 자료', '익명 SNS 글', 'AI 답변만', '친구가 들은 말'], answer: 0, explain: '정부·국제기구·논문(A등급), 주요 언론(B등급)만 인정! AI 답변은 출처를 찾아 확인해야 해요.' },
+    ],
+  },
+  10: {
+    title: '환경 보호 프로젝트 구현 및 배포',
+    goal: '게임을 완성하고 친구에게 공유하기',
+    learnx: '프로그램 개발 및 배포 → 정리하기',
+    think: 'AI가 준 코드가 틀렸을 때, 나는 고칠 수 있었나?',
+    game: null,
+    final: true,
+    quizzes: [
+      { stage: 'warm', q: '2025년 콜린스 사전이 뽑은 "올해의 단어"는?', choices: ['vibe coding (바이브 코딩)', 'metaverse', 'selfie', 'emoji'], answer: 0,
+        explain: '말로 설명하면 AI가 코드를 만들어 주는 방식이에요. 안드레이 카파시가 만든 말이에요. 그래도 틀린 코드를 고치려면 문법을 알아야겠죠?' },
+      { stage: 'mid', q: 'turn = 4 일 때 turn % 3 은?', choices: ['1', '0', '4', '3'], answer: 0, explain: '4 = 3×1 + 1. 그래서 4턴에는 1번 문제가 다시 나와요. 나머지로 문제를 돌아가며 내는 거예요!' },
+      { stage: 'exit', q: 'while boss_hp > 0 and my_hp > 0: 은 언제 끝날까?', choices: ['보스나 내 HP 중 하나라도 0 이하가 될 때', '둘 다 0이 될 때만', '10번 반복하면', '끝나지 않는다'], answer: 0, explain: 'and는 둘 다 True여야 계속! 하나라도 False가 되면 반복이 끝나요.' },
+    ],
+    mission: {
+      title: '쓰레기섬 탈출: 내 게임 완성하기',
+      story: '지금까지 만든 부품(상태창·계산·입력·판별·반복·조건)을 조립해서 친구가 플레이할 게임을 출시하라!',
+      starter: `name = input("용사 이름: ")
+my_hp = 3
+boss_hp = 100
+turn = 0
+print(f"===== {name}의 쓰레기섬 탈출 =====")
+while boss_hp > 0 and my_hp > 0:
+    turn = turn + 1
+    print(f"[{turn}턴] 보스 " + "█" * (boss_hp // 10) + f" {boss_hp}   내 HP " + "♥" * my_hp)
+    if turn % 3 == 1:
+        answer = input("보스: 치킨 뼈는 어디에 버릴까? (1 음식물 / 2 종량제 봉투): ")
+        right = "2"
+    elif turn % 3 == 2:
+        answer = input("보스: 영수증은? (1 종량제 봉투 / 2 종이류): ")
+        right = "1"
+    else:
+        answer = input("보스: 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): ")
+        right = "2"
+    if answer == right:
+        boss_hp = boss_hp - 40
+        print("명중! 보스에게 40 데미지!")
+    else:
+        my_hp = my_hp - 1
+        print("틀렸다! 보스의 반격!")
+if boss_hp <= 0:
+    print(f"{name}, 쓰레기섬 탈출 성공!")
+else:
+    print("GAME OVER... 다시 도전?")
+print(f"RESULT|{name}|{turn}턴|남은 HP {my_hp}")`,
+      check: { out: ['RESULT\\|'] },
+      hints: ['세계관, 보스 이름, 퀴즈 문제를 우리 조 것으로 바꿔요.', '루머 법정에서 판결한 문제를 퀴즈로 넣어 보세요.', '다 됐으면 [게임 출시하기]!'],
+    },
+  },
+};
+
+// 1일차 1교시 화면 순서
+export const ORIENTATION_STEPS = [
+  { key: 'title', label: '시작' },
+  { key: 'teacher', label: '강사 소개' },
+  { key: 'link', label: '단축링크' },
+  { key: 'survey', label: '사전설문' },
+  { key: 'overview', label: '우리가 만들 것' },
+  { key: 'account', label: 'LearnX 로그인' },
+  { key: 'go', label: '실습 시작' },
+];
+
+export const PARTS = [
+  { s: 2, name: '캐릭터 상태창', grammar: 'print, 변수, f-string' },
+  { s: 3, name: '매점 영수증 + 데미지 계산기', grammar: '+ - * / // %' },
+  { s: 4, name: '캐릭터 생성기 + 버그 잡기', grammar: 'input, int' },
+  { s: 5, name: '몬스터 약점 스캐너', grammar: '== > and or' },
+  { s: 6, name: '로딩바 + 보스 체력바', grammar: 'for, while' },
+  { s: 7, name: '퀴즈 배틀', grammar: 'if, elif, else' },
+  { s: 10, name: '쓰레기섬 탈출 게임', grammar: '전부 조립!' },
+];

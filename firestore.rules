@@ -1,0 +1,85 @@
+rules_version = '2';
+// 파이썬 환경 지킴이 웹앱용 Firestore 규칙
+// TEACHER_EMAIL 을 선생님 구글 계정 주소로 바꾼 뒤 Firebase 콘솔 > Firestore > 규칙 에 붙여넣으세요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isTeacher() {
+      return signedIn() && request.auth.token.email == "TEACHER_EMAIL" && request.auth.token.email_verified == true;
+    }
+    function mine() { return signedIn() && request.resource.data.uid == request.auth.uid; }
+    function small(field, n) { return !(field in request.resource.data) || request.resource.data[field].size() <= n; }
+
+    // 수업 설정 (현재 차시, 알림, 강사 소개, 설문 링크)
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+
+    // 사전설문 학생코드, 플랫폼 계정: 학생은 하나씩 조회(get)만, 목록은 교사만
+    match /surveyCodes/{key} {
+      allow get: if signedIn();
+      allow list, write: if isTeacher();
+    }
+    match /accounts/{num} {
+      allow get: if signedIn();
+      allow list, write: if isTeacher();
+    }
+
+    // 학생 프로필 (번호, 별명)
+    match /students/{uid} {
+      allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid && small('nick', 20);
+    }
+
+    // 차시별 진행 상황: 문서 이름 = 학생uid_차시
+    match /progress/{id} {
+      allow get: if isTeacher() || (signedIn() && id.matches(request.auth.uid + '_[0-9]+'));
+      allow list: if isTeacher();
+      allow create, update: if mine() && id.matches(request.auth.uid + '_[0-9]+')
+        && small('code', 20000) && small('think', 600) && small('pseudo', 2000);
+      allow delete: if isTeacher();
+    }
+
+    // 카드 갤러리
+    match /cards/{id} {
+      allow read: if signedIn();
+      allow create: if mine() && small('text', 3000);
+      allow delete: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // 출시한 게임: 문서 이름 = 학생uid
+    match /games/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid && mine() && small('code', 20000) && small('title', 60);
+      allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // 게임 별점: 문서 이름 = 게임uid_평가자uid
+    match /ratings/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.rater == request.auth.uid
+        && id.matches('.+_' + request.auth.uid) && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
+      allow delete: if isTeacher();
+    }
+
+    // 9차시: 루머 법정, 충격 사실 대회
+    match /rumors/{id} {
+      allow read: if signedIn();
+      allow create: if mine() && small('rumor', 200) && small('s1', 400) && small('s2', 400);
+      allow delete: if isTeacher();
+    }
+    match /facts/{id} {
+      allow read: if signedIn();
+      allow create: if mine() && small('fact', 300) && small('source', 400) && small('py', 300);
+      allow delete: if isTeacher();
+    }
+    // 투표: 문서 이름 = 사실id_투표자uid
+    match /votes/{id} {
+      allow read: if signedIn();
+      allow create, update: if mine() && id.matches('.+_' + request.auth.uid);
+      allow delete: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+  }
+}

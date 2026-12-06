@@ -1,0 +1,510 @@
+import * as db from './db.js';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS } from './content.js';
+import { createRunner } from './runner.js';
+import { parseCard, drawCard, downloadCanvas } from './cards.js';
+
+const app = document.getElementById('app');
+const bannerEl = document.getElementById('banner');
+let config = {};
+let stopWatchers = [];
+
+// ---------- 작은 도우미 ----------
+const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function profile() { try { return JSON.parse(localStorage.getItem('profile')) || {}; } catch { return {}; } }
+function saveProfile(p) { localStorage.setItem('profile', JSON.stringify(p)); }
+function toast(msg) {
+  const t = h(`<div class="toast">${esc(msg)}</div>`);
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  toast('복사했어요!');
+}
+function copyBox(label, value) {
+  const el = h(`<div class="copy-box"><span class="copy-label">${esc(label)}</span><code>${esc(value)}</code><button class="btn small">복사</button></div>`);
+  el.querySelector('button').onclick = () => copy(value);
+  return el;
+}
+
+// 번호와 별명이 없으면 물어보기
+function ensureProfile() {
+  const p = profile();
+  if (p.num) return Promise.resolve(p);
+  return new Promise((resolve) => {
+    const m = h(`<div class="modal"><form class="modal-box">
+      <h3>나는 누구?</h3>
+      <label>번호 <input name="num" type="number" min="1" max="40" required></label>
+      <label>게임 속 별명 <input name="nick" maxlength="12" placeholder="예: 분리수거왕"></label>
+      <button class="btn">확인</button></form></div>`);
+    m.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const np = { num: Number(f.get('num')), nick: String(f.get('nick') || '').trim() || `${f.get('num')}번` };
+      saveProfile(np);
+      db.setDoc('students', db.currentUser().uid, { uid: db.currentUser().uid, ...np }).catch(() => {});
+      m.remove();
+      renderTopbar();
+      resolve(np);
+    };
+    document.body.appendChild(m);
+  });
+}
+
+function renderTopbar() {
+  const p = profile();
+  document.getElementById('who').innerHTML = p.num
+    ? `<button class="chip" id="who-btn">${esc(p.num)}번 · ${esc(p.nick)}</button>`
+    : '<button class="chip" id="who-btn">번호 입력</button>';
+  document.getElementById('who-btn').onclick = () => { saveProfile({}); ensureProfile(); };
+  document.getElementById('offline-flag').hidden = !db.offline;
+}
+
+// ---------- 진행 상황 저장 ----------
+async function saveProgress(session, patch) {
+  const p = await ensureProfile();
+  const uid = db.currentUser().uid;
+  const key = `progress:${session}`;
+  const local = { ...(JSON.parse(localStorage.getItem(key) || '{}')), ...patch };
+  if (patch.quiz) local.quiz = { ...(JSON.parse(localStorage.getItem(key) || '{}').quiz || {}), ...patch.quiz };
+  localStorage.setItem(key, JSON.stringify(local));
+  const quiz = local.quiz || {};
+  const quizScore = Object.values(quiz).filter(Boolean).length;
+  await db.setDoc('progress', `${uid}_${session}`, { ...local, uid, num: p.num, nick: p.nick, session, quizScore, quizTotal: Object.keys(quiz).length })
+    .catch((e) => console.warn('진행 저장 실패', e));
+}
+function localProgress(session) { try { return JSON.parse(localStorage.getItem(`progress:${session}`)) || {}; } catch { return {}; } }
+
+// ---------- 퀴즈 ----------
+function quizBlock(session, stage, title) {
+  const list = (SESSIONS[session].quizzes || []).map((q, i) => ({ ...q, id: `q${i}` })).filter((q) => q.stage === stage);
+  if (!list.length) return null;
+  const wrap = h(`<section class="card quiz-wrap"><h2>${title}</h2></section>`);
+  const done = localProgress(session).quiz || {};
+  list.forEach((q) => {
+    const el = h(`<div class="quiz">
+      <p class="q">${esc(q.q)}</p>
+      ${q.code ? `<pre class="code-view">${esc(q.code)}</pre>` : ''}
+      <div class="choices">${q.choices.map((c, i) => `<button class="choice" data-i="${i}">${esc(c)}</button>`).join('')}</div>
+      <p class="explain" hidden></p></div>`);
+    const reveal = (picked) => {
+      el.querySelectorAll('.choice').forEach((b) => {
+        const i = Number(b.dataset.i);
+        b.disabled = true;
+        if (i === q.answer) b.classList.add('right');
+        else if (i === picked) b.classList.add('wrong');
+      });
+      const ex = el.querySelector('.explain');
+      ex.hidden = false;
+      ex.innerHTML = `<b>${picked === q.answer ? '정답! 🎉' : '아쉬워요!'}</b> ${esc(q.explain)}`;
+    };
+    if (q.id in done) reveal(done[q.id] ? q.answer : -1);
+    el.querySelectorAll('.choice').forEach((b) => {
+      b.onclick = () => {
+        const picked = Number(b.dataset.i);
+        reveal(picked);
+        saveProgress(session, { quiz: { [q.id]: picked === q.answer } });
+      };
+    });
+    wrap.appendChild(el);
+  });
+  return wrap;
+}
+
+// ---------- 미션 ----------
+function checkMission(check, out, code) {
+  if (!check) return true;
+  const ok = (arr, s) => (arr || []).every((re) => new RegExp(re).test(s));
+  const none = (arr, s) => (arr || []).every((re) => !new RegExp(re).test(s));
+  const counts = Object.entries(check.codeMin || {}).every(([tok, n]) => (code.match(new RegExp(`\\b${tok}\\b`, 'g')) || []).length >= n);
+  return ok(check.out, out) && none(check.outNot, out) && ok(check.code, code) && none(check.codeNot, code) && counts;
+}
+
+function missionBlock(session) {
+  const m = SESSIONS[session].mission;
+  if (!m) return null;
+  const prog = localProgress(session);
+  const wrap = h(`<section class="card mission">
+    <h2>🎮 미션: ${esc(m.title)}</h2>
+    <p class="story">${esc(m.story)}</p>
+    <div class="runner-host"></div>
+    <div class="mission-status ${prog.missionDone ? 'ok' : ''}">${prog.missionDone ? '✅ 미션 클리어!' : '⬜ 아직 미션 진행 중'}</div>
+    <div class="row">
+      <button class="btn hint-btn">💡 힌트 보기</button>
+      <button class="btn card-btn">🃏 카드로 만들기</button>
+      <button class="btn ghost reset-btn">처음 코드로</button>
+      ${SESSIONS[session].final ? '<button class="btn accent publish-btn">🚀 게임 출시하기</button>' : ''}
+    </div>
+    <ol class="hints" hidden></ol>
+  </section>`);
+  const runner = createRunner(wrap.querySelector('.runner-host'), {
+    code: prog.code || m.starter,
+    height: Math.min(520, 40 + m.starter.split('\n').length * 21),
+    onOutput: (out, code, isErr) => {
+      const done = !isErr && checkMission(m.check, out, code);
+      const status = wrap.querySelector('.mission-status');
+      if (done) { status.className = 'mission-status ok'; status.textContent = '✅ 미션 클리어! 카드로 만들어 보세요.'; }
+      else if (!localProgress(session).missionDone) status.textContent = isErr ? '⬜ 오류를 고쳐 보세요' : '⬜ 조금만 더! 힌트를 참고하세요';
+      saveProgress(session, { code, ...(done ? { missionDone: true } : {}) });
+    },
+  });
+  let hintShown = 0;
+  const hintsEl = wrap.querySelector('.hints');
+  wrap.querySelector('.hint-btn').onclick = () => {
+    hintsEl.hidden = false;
+    if (hintShown < m.hints.length) { hintsEl.appendChild(h(`<li>${esc(m.hints[hintShown])}</li>`)); hintShown += 1; }
+    if (hintShown >= m.hints.length) wrap.querySelector('.hint-btn').disabled = true;
+  };
+  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('처음 코드로 되돌릴까요?')) runner.code = m.starter; };
+  wrap.querySelector('.card-btn').onclick = () => {
+    if (!runner.output.trim()) { toast('먼저 ▶ 실행을 눌러 결과를 만들어 주세요.'); return; }
+    openCardModal(session, runner.output);
+  };
+  const pub = wrap.querySelector('.publish-btn');
+  if (pub) pub.onclick = () => publishGame(runner.code);
+  return wrap;
+}
+
+async function openCardModal(session, output) {
+  const p = await ensureProfile();
+  const data = parseCard(output);
+  const m = h(`<div class="modal"><div class="modal-box wide">
+    <h3>내 카드</h3><canvas class="card-canvas"></canvas>
+    <div class="row"><button class="btn accent save">갤러리에 올리기</button><button class="btn dl">이미지 저장</button><button class="btn ghost close">닫기</button></div>
+  </div></div>`);
+  const canvas = m.querySelector('canvas');
+  const draw = () => drawCard(canvas, data, { session, author: `${p.num}번 ${p.nick}` });
+  draw();
+  // 글꼴이 늦게 준비되는 기기를 위해 한 번 더 그리기
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(draw, 150));
+  m.querySelector('.close').onclick = () => m.remove();
+  m.querySelector('.dl').onclick = () => downloadCanvas(canvas, `card-${session}.png`);
+  m.querySelector('.save').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      await db.addDoc('cards', { uid: db.currentUser().uid, num: p.num, nick: p.nick, session, text: output.slice(-2500) });
+      toast('갤러리에 올렸어요!');
+    } catch (err) { toast('올리지 못했어요: ' + err.message); e.target.disabled = false; }
+  };
+  document.body.appendChild(m);
+}
+
+async function publishGame(code) {
+  const p = await ensureProfile();
+  const title = prompt('게임 제목을 정해 주세요', `${p.nick}의 쓰레기섬 탈출`);
+  if (!title) return;
+  try {
+    await db.setDoc('games', db.currentUser().uid, { uid: db.currentUser().uid, num: p.num, nick: p.nick, title: title.slice(0, 40), code: code.slice(0, 19000) });
+    toast('출시 완료! 갤러리에서 친구들이 플레이할 수 있어요.');
+    location.hash = '#/gallery';
+  } catch (err) { toast('출시하지 못했어요: ' + err.message); }
+}
+
+// ---------- 화면: 첫 화면 ----------
+function renderHome() {
+  const cur = config.currentDay;
+  const el = h(`<div class="home">
+    <img class="slide" src="assets/title.png" alt="디지털새싹 파이썬 환경 지킴이">
+    <div class="day-buttons">
+      ${DAYS.map((d) => `<a class="day-btn ${cur === d.day ? 'current' : ''}" href="#/day/${d.day}">${d.label}${cur === d.day ? ' · 오늘' : ''}<small>${d.sessions[0]}~${d.sessions[d.sessions.length - 1]}차시</small></a>`).join('')}
+    </div>
+    <div class="row center"><a class="btn ghost" href="#/gallery">🖼️ 우리 반 갤러리</a></div>
+  </div>`);
+  app.replaceChildren(el);
+}
+
+function renderDay(day) {
+  const d = DAYS.find((x) => x.day === day) || DAYS[0];
+  const el = h(`<div><img class="slide small" src="assets/title.png" alt="">
+    <h1>${d.label}</h1><div class="session-list"></div></div>`);
+  const list = el.querySelector('.session-list');
+  d.sessions.forEach((n) => {
+    const s = SESSIONS[n];
+    const pr = localProgress(n);
+    list.appendChild(h(`<a class="session-item ${config.currentSession === n ? 'current' : ''}" href="#/s/${n}">
+      <span class="num">${n}차시</span><span class="t">${esc(s.title)}</span><span class="g">${esc(s.goal)}</span>
+      <span class="badge">${pr.missionDone ? '🃏 미션 클리어' : config.currentSession === n ? '지금 수업' : ''}</span></a>`));
+  });
+  app.replaceChildren(el);
+}
+
+// ---------- 화면: 1일차 1교시 ----------
+function renderOrientation(step) {
+  const i = Math.max(0, ORIENTATION_STEPS.findIndex((s) => s.key === step));
+  const cur = ORIENTATION_STEPS[i];
+  const el = h(`<div class="orient">
+    <nav class="steps">${ORIENTATION_STEPS.map((s, j) => `<a href="#/s/1/${s.key}" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}">${j + 1}. ${s.label}</a>`).join('')}</nav>
+    <div class="step-body"></div>
+    <div class="row between">
+      ${i > 0 ? `<a class="btn ghost" href="#/s/1/${ORIENTATION_STEPS[i - 1].key}">← 이전</a>` : '<span></span>'}
+      ${i < ORIENTATION_STEPS.length - 1 ? `<a class="btn" href="#/s/1/${ORIENTATION_STEPS[i + 1].key}">다음 →</a>` : ''}
+    </div></div>`);
+  const body = el.querySelector('.step-body');
+  const surveyUrl = config.preSurveyUrl || SITE.preSurvey;
+
+  if (cur.key === 'title') {
+    body.appendChild(h('<img class="slide" src="assets/title.png" alt="디지털새싹 파이썬 환경 지킴이">'));
+  } else if (cur.key === 'teacher') {
+    body.appendChild(h(`<section class="card big-text"><h2>👋 강사 소개</h2><div class="intro">${esc(config.teacherIntro || '선생님 소개가 여기에 나와요. (교사용 화면에서 입력)').replace(/\n/g, '<br>')}</div></section>`));
+  } else if (cur.key === 'link') {
+    body.appendChild(h(`<section class="card big-text center"><h2>📱 우리 수업 웹앱 주소</h2>
+      <p class="huge">${esc(SITE.shortLink)}</p><p>주소창에 그대로 입력하면 이 화면으로 와요. 즐겨찾기 해 두세요!</p></section>`));
+  } else if (cur.key === 'survey') {
+    const sec = h(`<section class="card"><h2>📝 사전설문</h2>
+      <ol class="howto"><li>내 이름을 입력하고 [학생코드 찾기]</li><li>나온 학생코드를 [복사]</li><li>[사전설문 열기]를 눌러 학생코드를 붙여넣고 설문하기</li></ol>
+      <form class="row lookup"><input name="name" placeholder="이름 (예: 홍길동)" required><button class="btn">학생코드 찾기</button></form>
+      <div class="result"></div>
+      <a class="btn accent big" href="${esc(surveyUrl)}" target="_blank" rel="noopener">사전설문 열기 ↗</a></section>`);
+    sec.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const name = new FormData(e.target).get('name').trim();
+      const res = sec.querySelector('.result');
+      res.textContent = '찾는 중…';
+      try {
+        const doc = await db.getDoc('surveyCodes', db.nameKey(name));
+        const matches = (doc?.entries || []).filter((x) => x.masked.length === name.replace(/\s/g, '').length || !name);
+        const list = matches.length ? matches : (doc?.entries || []);
+        res.replaceChildren();
+        if (!list.length) { res.textContent = '이름을 찾지 못했어요. 선생님께 알려 주세요.'; return; }
+        if (list.length > 1) res.appendChild(h('<p>비슷한 이름이 여러 명이에요. 내 이름 모양을 골라 주세요.</p>'));
+        list.forEach((x) => res.appendChild(copyBox(x.masked, x.code)));
+      } catch (err) { res.textContent = '찾지 못했어요: ' + err.message; }
+    };
+    body.appendChild(sec);
+  } else if (cur.key === 'overview') {
+    const sec = h(`<section class="card"><h2>🏝️ 우리가 만들 것: 텍스트 RPG "쓰레기섬 탈출"</h2>
+      <p>쓰레기 몬스터 <b>페트라곤</b>과 싸우는 게임이에요. 분리배출 퀴즈의 정답이 곧 공격! 차시마다 게임 부품을 하나씩 만들고, 10차시에 조립해서 친구에게 출시해요.</p>
+      <div class="parts">${PARTS.map((p) => `<div class="part ${p.s === 10 ? 'final' : ''}"><b>${p.s}차시</b><span>${esc(p.name)}</span><small>${esc(p.grammar)}</small></div>`).join('')}</div>
+      <h3>완성 게임 미리 해 보기</h3><p class="muted">▶ 실행을 누르고 아래 칸에 답을 입력하세요.</p><div class="demo"></div></section>`);
+    createRunner(sec.querySelector('.demo'), { code: SESSIONS[10].mission.starter, height: 180, readOnly: true });
+    body.appendChild(sec);
+  } else if (cur.key === 'account') {
+    const sec = h(`<section class="card"><h2>🔑 LearnX 로그인</h2>
+      <form class="row lookup"><input name="num" type="number" min="1" max="40" placeholder="내 번호" required><button class="btn">계정 보기</button></form>
+      <div class="result"></div>
+      <a class="btn accent big" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`);
+    sec.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const num = String(Number(new FormData(e.target).get('num')));
+      const res = sec.querySelector('.result');
+      res.textContent = '찾는 중…';
+      try {
+        const a = await db.getDoc('accounts', num);
+        res.replaceChildren();
+        if (!a) { res.textContent = '계정을 찾지 못했어요. 선생님께 알려 주세요.'; return; }
+        res.append(h('<h4>LearnX</h4>'), copyBox('아이디', a.learnxId), copyBox('비밀번호', a.learnxPw));
+        if (a.codeId) res.append(h('<h4 class="muted">미션 코드이썬 (6·7차시에 사용)</h4>'), copyBox('아이디', a.codeId), copyBox('비밀번호', a.codePw));
+        const p = profile();
+        if (!p.num) { saveProfile({ num: Number(num), nick: `${num}번` }); renderTopbar(); }
+      } catch (err) { res.textContent = '찾지 못했어요: ' + err.message; }
+    };
+    body.appendChild(sec);
+  } else if (cur.key === 'go') {
+    body.appendChild(h(`<section class="card big-text center"><h2>🚀 이제 실습 시작!</h2>
+      <p>LearnX에서 슬라이드를 보고 도전 문제를 풀고, 웹앱에서 퀴즈와 미션을 해요.<br>두 창을 오가며 진행합니다.</p>
+      <div class="row center"><a class="btn big" href="#/s/2">2차시로 가기 →</a><a class="btn ghost big" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX ↗</a></div></section>`));
+  }
+  app.replaceChildren(el);
+}
+
+// ---------- 화면: 차시 ----------
+function renderSession(n, sub) {
+  const s = SESSIONS[n];
+  if (!s) { renderHome(); return; }
+  if (s.orientation) { renderOrientation(sub || 'title'); return; }
+  const day = DAYS.find((d) => d.sessions.includes(n));
+  const el = h(`<div class="session">
+    <header class="session-head"><a href="#/day/${day.day}" class="muted">← ${day.label}</a>
+      <h1><span class="num">${n}차시</span> ${esc(s.title)}</h1><p class="goal">학습 목표: ${esc(s.goal)}</p></header>
+  </div>`);
+  const add = (x) => x && el.appendChild(x);
+  add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'));
+  add(h(`<section class="card learnx"><h2>📘 LearnX 실습</h2><p>${esc(s.learnx)}</p>
+    <a class="btn" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`));
+  add(quizBlock(n, 'mid', '🧩 중간 퀴즈: 결과를 맞혀라'));
+  add(missionBlock(n));
+  if (s.planning) add(planningBlock(n));
+  add(thinkBlock(n));
+  if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`));
+  add(quizBlock(n, 'exit', '🏁 마무리 퀴즈'));
+  if (s.final) add(h('<section class="card center"><h2>🏆 마지막은 카훗!</h2><p>선생님 화면의 카훗 PIN을 입력해서 이틀 동안 배운 것을 겨뤄요.</p><a class="btn big" href="#/gallery">🖼️ 친구 게임 플레이하러 가기</a></section>'));
+  const prevN = n - 1, nextN = n + 1;
+  el.appendChild(h(`<div class="row between">
+    ${SESSIONS[prevN] ? `<a class="btn ghost" href="#/s/${prevN}">← ${prevN}차시</a>` : '<span></span>'}
+    ${SESSIONS[nextN] ? `<a class="btn" href="#/s/${nextN}">${nextN}차시 →</a>` : ''}</div>`));
+  app.replaceChildren(el);
+  window.scrollTo(0, 0);
+}
+
+function thinkBlock(n) {
+  const s = SESSIONS[n];
+  if (!s.think) return null;
+  const pr = localProgress(n);
+  const el = h(`<section class="card think"><h2>🤔 생각해 보기</h2><p class="q">${esc(s.think)}</p>
+    <textarea rows="3" placeholder="내 생각을 한두 줄로 써 보세요">${esc(pr.think || '')}</textarea>
+    <button class="btn small">저장</button></section>`);
+  el.querySelector('button').onclick = () => { saveProgress(n, { think: el.querySelector('textarea').value.slice(0, 500) }); toast('저장했어요'); };
+  return el;
+}
+
+// ---------- 9차시: 조사 활동 ----------
+function planningBlock(n) {
+  const el = h(`<div>
+    <section class="card"><h2>⚖️ 환경 루머 법정</h2>
+      <p>조별로 루머 하나를 골라 판결하세요. 출처 2개가 있어야 인정! 판결한 루머는 10차시 게임의 보스 퀴즈가 돼요.</p>
+      <form class="stack rumor-form">
+        <input name="rumor" placeholder="루머 (예: 치킨 뼈는 음식물 쓰레기다)" required maxlength="120">
+        <select name="verdict"><option>사실</option><option>거짓</option><option>과장·복잡</option></select>
+        <input name="s1" placeholder="출처 1 (주소 또는 기관 이름)" required maxlength="300">
+        <input name="s2" placeholder="출처 2" required maxlength="300">
+        <button class="btn">판결 제출</button></form>
+      <div class="list rumors"></div></section>
+    <section class="card"><h2>😱 가장 충격적인 환경 사실 대회</h2>
+      <p>규칙: ① 사실 한 문장 + 출처(정부·국제기구·논문·주요 언론만) ② 숫자를 "우리 반 크기"로 바꾼 파이썬 한 줄 ③ 30초 발표. 마음에 드는 사실에 ❤️ 투표!</p>
+      <form class="stack fact-form">
+        <input name="fact" placeholder="충격적인 사실 한 문장" required maxlength="160">
+        <input name="source" placeholder="출처" required maxlength="300">
+        <input name="py" placeholder='파이썬 한 줄 (예: print(1.18 * 22 * 365))' maxlength="200">
+        <button class="btn">출품하기</button></form>
+      <div class="list facts"></div></section>
+    <section class="card"><h2>🗺️ 우리 조 게임 설계</h2>
+      <form class="stack plan-form">
+        <input name="world" placeholder="세계관 (예: 좀비가 된 플라스틱의 섬)" maxlength="80">
+        <input name="boss" placeholder="보스 이름 (예: 페트라곤)" maxlength="40">
+        <textarea name="pseudo" rows="5" placeholder="의사코드: 게임이 어떻게 진행되는지 순서대로 써 보세요" maxlength="1500"></textarea>
+        <button class="btn">저장</button></form></section>
+    <section class="card center"><h2>📋 사후설문</h2><p>선생님 안내에 따라 진행해요.</p>
+      <a class="btn accent big post-survey" target="_blank" rel="noopener">사후설문 열기 ↗</a></section>
+  </div>`);
+  const post = el.querySelector('.post-survey');
+  post.href = config.postSurveyUrl || config.preSurveyUrl || SITE.preSurvey;
+  const pr = localProgress(n);
+  const pf = el.querySelector('.plan-form');
+  ['world', 'boss', 'pseudo'].forEach((k) => { if (pr[k]) pf.elements[k].value = pr[k]; });
+  pf.onsubmit = (e) => { e.preventDefault(); const f = new FormData(pf); saveProgress(n, { world: f.get('world'), boss: f.get('boss'), pseudo: f.get('pseudo') }); toast('저장했어요'); };
+
+  el.querySelector('.rumor-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const p = await ensureProfile();
+    const f = new FormData(e.target);
+    await db.addDoc('rumors', { uid: db.currentUser().uid, num: p.num, nick: p.nick, rumor: f.get('rumor'), verdict: f.get('verdict'), s1: f.get('s1'), s2: f.get('s2') })
+      .then(() => { e.target.reset(); toast('판결 제출!'); }).catch((err) => toast(err.message));
+  };
+  el.querySelector('.fact-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const p = await ensureProfile();
+    const f = new FormData(e.target);
+    await db.addDoc('facts', { uid: db.currentUser().uid, num: p.num, nick: p.nick, fact: f.get('fact'), source: f.get('source'), py: f.get('py') })
+      .then(() => { e.target.reset(); toast('출품 완료!'); }).catch((err) => toast(err.message));
+  };
+  const rumorsEl = el.querySelector('.rumors');
+  stopWatchers.push(db.watch('rumors', (rows) => {
+    rumorsEl.replaceChildren(...rows.sort((a, b) => b.createdAt - a.createdAt).map((r) => h(`<div class="item"><span class="tag ${r.verdict === '사실' ? 'good' : r.verdict === '거짓' ? 'bad' : 'warn'}">${esc(r.verdict)}</span> ${esc(r.rumor)} <small class="muted">${esc(r.nick)}</small></div>`)));
+  }));
+  const factsEl = el.querySelector('.facts');
+  let votes = [];
+  let facts = [];
+  const drawFacts = () => {
+    const me = db.currentUser().uid;
+    factsEl.replaceChildren(...facts.map((f) => {
+      const n = votes.filter((v) => v.factId === f.id).length;
+      const mine = votes.some((v) => v.factId === f.id && v.uid === me);
+      const item = h(`<div class="item"><button class="vote ${mine ? 'on' : ''}">❤️ ${n}</button> ${esc(f.fact)} <small class="muted">${esc(f.source)} · ${esc(f.nick)}</small></div>`);
+      item.querySelector('.vote').onclick = async () => {
+        const id = `${f.id}_${me}`;
+        if (mine) await db.deleteDoc('votes', id).catch(() => {});
+        else await db.setDoc('votes', id, { factId: f.id, uid: me }).catch((err) => toast(err.message));
+      };
+      return item;
+    }).sort((a, b) => 0));
+  };
+  stopWatchers.push(db.watch('facts', (rows) => { facts = rows.sort((a, b) => b.createdAt - a.createdAt); drawFacts(); }));
+  stopWatchers.push(db.watch('votes', (rows) => { votes = rows; drawFacts(); }));
+  return el;
+}
+
+// ---------- 화면: 갤러리 ----------
+function renderGallery() {
+  const el = h(`<div><h1>🖼️ 우리 반 갤러리</h1>
+    <section class="card"><h2>🚀 출시된 게임</h2><div class="games grid"></div></section>
+    <section class="card"><h2>🃏 카드</h2><div class="cards grid"></div></section></div>`);
+  const gamesEl = el.querySelector('.games');
+  const cardsEl = el.querySelector('.cards');
+  stopWatchers.push(db.watch('games', (rows) => {
+    if (!rows.length) { gamesEl.innerHTML = '<p class="muted">아직 출시된 게임이 없어요. 10차시에 만나요!</p>'; return; }
+    gamesEl.replaceChildren(...rows.sort((a, b) => (a.num || 0) - (b.num || 0)).map((g) => h(`<a class="game-tile" href="#/play/${esc(g.uid)}"><b>${esc(g.title)}</b><span>${esc(g.num)}번 ${esc(g.nick)}</span><span class="btn small">▶ 플레이</span></a>`)));
+  }));
+  stopWatchers.push(db.watch('cards', (rows) => {
+    if (!rows.length) { cardsEl.innerHTML = '<p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기]를 눌러 보세요.</p>'; return; }
+    cardsEl.replaceChildren(...rows.sort((a, b) => b.createdAt - a.createdAt).slice(0, 120).map((c) => {
+      const cv = document.createElement('canvas');
+      drawCard(cv, parseCard(c.text), { session: c.session, author: `${c.num}번 ${c.nick}` });
+      cv.className = 'thumb';
+      return cv;
+    }));
+  }));
+  app.replaceChildren(el);
+}
+
+async function renderPlay(uid) {
+  app.replaceChildren(h('<p>불러오는 중…</p>'));
+  const g = await db.getDoc('games', uid).catch(() => null);
+  if (!g) { app.replaceChildren(h('<p>게임을 찾지 못했어요. <a href="#/gallery">갤러리로</a></p>')); return; }
+  const el = h(`<div><a href="#/gallery" class="muted">← 갤러리</a><h1>🎮 ${esc(g.title)}</h1><p class="muted">만든 사람: ${esc(g.num)}번 ${esc(g.nick)}</p>
+    <section class="card"><p>▶ 실행을 누르고, 질문이 나오면 아래 칸에 답을 입력하세요.</p><div class="play-host"></div>
+    <div class="row"><span>별점:</span>${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-n="${n}">★</button>`).join('')}<span class="avg muted"></span></div></section></div>`);
+  const runner = createRunner(el.querySelector('.play-host'), {
+    code: g.code, height: 160, readOnly: true,
+    onOutput: (out) => { el.dataset.out = out; },
+  });
+  const ending = h('<button class="btn">🃏 내 결과 카드 만들기</button>');
+  ending.onclick = () => { if (!runner.output.trim()) toast('먼저 플레이해 주세요!'); else openCardModal(10, runner.output); };
+  el.querySelector('.card').appendChild(ending);
+  const me = db.currentUser().uid;
+  el.querySelectorAll('.star').forEach((b) => {
+    b.onclick = async () => {
+      await db.setDoc('ratings', `${uid}_${me}`, { game: uid, rater: me, stars: Number(b.dataset.n) }).catch((e) => toast(e.message));
+      toast('별점을 남겼어요!');
+    };
+  });
+  stopWatchers.push(db.watch('ratings', (rows) => {
+    const mine = rows.filter((r) => r.game === uid);
+    const avg = mine.length ? (mine.reduce((s, r) => s + r.stars, 0) / mine.length).toFixed(1) : '-';
+    el.querySelector('.avg').textContent = `평균 ${avg} (${mine.length}명)`;
+    const my = mine.find((r) => r.rater === me);
+    el.querySelectorAll('.star').forEach((b) => b.classList.toggle('on', my && Number(b.dataset.n) <= my.stars));
+  }));
+  app.replaceChildren(el);
+}
+
+// ---------- 라우터 ----------
+function route() {
+  stopWatchers.forEach((f) => f && f());
+  stopWatchers = [];
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  if (parts[0] === 'day') renderDay(Number(parts[1]));
+  else if (parts[0] === 's') renderSession(Number(parts[1]), parts[2]);
+  else if (parts[0] === 'gallery') renderGallery();
+  else if (parts[0] === 'play') renderPlay(parts[1]);
+  else renderHome();
+}
+
+async function start() {
+  app.innerHTML = '<p class="muted">불러오는 중…</p>';
+  await db.init();
+  renderTopbar();
+  db.watchDoc('config', 'app', (c) => {
+    const first = !config.__loaded;
+    config = { ...(c || {}), __loaded: true };
+    bannerEl.hidden = !config.banner;
+    bannerEl.textContent = config.banner || '';
+    if (first || !location.hash || location.hash === '#/' || location.hash.startsWith('#/day')) route();
+  });
+  window.addEventListener('hashchange', route);
+}
+start();
