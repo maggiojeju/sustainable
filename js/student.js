@@ -1,7 +1,7 @@
-import * as db from './db.js?v=36';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=36';
-import { createRunner } from './runner.js?v=36';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=36';
+import * as db from './db.js?v=37';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=37';
+import { createRunner } from './runner.js?v=37';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=37';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -216,6 +216,42 @@ function quizBlock(session, stage, title) {
 
 // ---------- 미션 ----------
 // 미션 채점: 통과하지 못하면 무엇이 부족한지 이유를 돌려줌
+// 도전 미션 결과 검사: 식을 어떻게 썼든 실행 결과의 숫자가 맞는지 확인하고, 틀리면 알아보기 쉬운 말로 알려 줌
+const VERIFY = {
+  square(out) {
+    const m = out.match(/한 변 (-?[\d.]+) → 넓이 (-?[\d.]+), 둘레 (-?[\d.]+)/);
+    if (!m) return '실행해서 "한 변 … → 넓이 …, 둘레 …" 줄이 나와야 해요.';
+    const [a, area, around] = m.slice(1).map(Number);
+    if (area !== a * a) return `넓이가 ${area}로 나왔어요. 한 변이 ${a}이면 넓이는 ${a} × ${a} 예요.`;
+    if (around !== a * 4) return `둘레가 ${around}로 나왔어요. 한 변이 ${a}이면 둘레는 ${a} × 4 예요.`;
+    return null;
+  },
+  thermo(out) {
+    const m = out.match(/섭씨 (-?[\d.]+)도 = 화씨 (-?[\d.]+)도/);
+    if (!m) return '실행해서 "섭씨 …도 = 화씨 …도" 줄이 나와야 해요.';
+    const c = Number(m[1]), f = Number(m[2]);
+    if (Math.abs(f - (c * 9 / 5 + 32)) > 0.01) return `화씨가 ${f}로 나왔어요. 섭씨 ${c}도는 ${c} × 9 / 5 + 32 = ${+(c * 9 / 5 + 32).toFixed(2)}도예요.`;
+    return null;
+  },
+  clock(out) {
+    const m = out.match(/(\d+)초 = (-?\d+)시간 (-?\d+)분 (-?\d+)초/);
+    if (!m) return '실행해서 "…초 = …시간 …분 …초" 줄이 나와야 해요.';
+    const [sec, h, mi, s] = m.slice(1).map(Number);
+    const H = Math.floor(sec / 3600), M = Math.floor((sec % 3600) / 60), S = sec % 60;
+    if (mi !== M) return `분이 ${mi}로 나왔어요. ${sec}초는 ${H}시간 ${M}분 ${S}초예요. 3600으로 나눈 나머지(sec % 3600)를 60으로 나눈 몫이 분이에요.`;
+    if (s !== S) return `초가 ${s}로 나왔어요. ${sec}초는 ${H}시간 ${M}분 ${S}초예요. 60으로 나눈 나머지(sec % 60)가 초예요.`;
+    if (h !== H) return `시간이 ${h}로 나왔어요. 시간은 sec // 3600 이에요.`;
+    return null;
+  },
+  leap(out) {
+    const m = out.match(/(\d+)년은 윤년인가\? (True|False)/);
+    if (!m) return '실행해서 "…년은 윤년인가? True/False" 줄이 나와야 해요.';
+    const y = Number(m[1]), right = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    if ((m[2] === 'True') !== right) return `${y}년은 윤년이 ${right ? '맞아요' : '아니에요'}. and와 or 자리를 다시 확인해 보세요. (rule1 and rule2) or rule3`;
+    return null;
+  },
+};
+
 function missionProblems(check, out, code) {
   if (!check) return [];
   out = out.replace(/¦/g, '|'); // 키보드에 따라 | 대신 ¦ 가 입력되는 경우
@@ -225,7 +261,8 @@ function missionProblems(check, out, code) {
   (check.outNot || []).filter((re) => re !== '___' && new RegExp(re).test(out)).forEach((re) => probs.push(`실행 결과에 ${pretty(re)} 이(가) 나오면 안 돼요.`));
   if ((check.outNot || []).includes('___') && out.includes('___')) probs.push('실행 결과에 ___ 가 보여요. 따옴표 안의 ___ 를 바꿔 주세요.');
   (check.out || []).filter((re) => !new RegExp(re).test(out)).forEach((re) => probs.push(`실행 결과에 "${pretty(re).split('|').join(' 또는 ')}" 이(가) 나와야 해요.`));
-  (check.code || []).filter((re) => !new RegExp(re).test(code)).forEach((re) => probs.push(`코드에 ${pretty(re).trim()} 을(를) 써야 해요.`));
+  (check.code || []).forEach((re, i) => { if (!new RegExp(re).test(code)) probs.push(check.codeMsg?.[i] || `코드에 ${pretty(re).trim()} 을(를) 써야 해요.`); });
+  if (check.verify && VERIFY[check.verify]) { const v = VERIFY[check.verify](out.replace(/¦/g, '|')); if (v) probs.push(v); }
   (check.codeNot || []).filter((re) => re !== '___' && new RegExp(re).test(code)).forEach((re) => probs.push(`코드에 ${pretty(re)} 이(가) 남아 있어요.`));
   Object.entries(check.codeMin || {}).forEach(([tok, n]) => {
     const k = (code.match(new RegExp(`\\b${tok}\\b`, 'g')) || []).length;
