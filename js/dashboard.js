@@ -1,5 +1,5 @@
-import * as db from './db.js?v=26';
-import { SESSIONS } from './content.js?v=26';
+import * as db from './db.js?v=31';
+import { SESSIONS } from './content.js?v=31';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -45,7 +45,7 @@ function participation() {
   const S = new Map();
   const get = (num) => {
     num = Number(num);
-    if (!S.has(num)) S.set(num, { num, nick: '', quiz: 0, right: 0, poll: 0, think: 0, debug: 0, mission: 0, card: 0, game: 0, research: 0, cheer: 0 });
+    if (!S.has(num)) S.set(num, { num, nick: '', quiz: 0, right: 0, poll: 0, think: 0, debug: 0, mission: 0, challenge: 0, card: 0, game: 0, research: 0, cheer: 0 });
     return S.get(num);
   };
   state.progress.forEach((p) => {
@@ -57,6 +57,7 @@ function participation() {
     if (p.think && String(p.think).trim()) r.think += 1;
     if (p.debugDone) r.debug += 1;
     if (p.missionDone) r.mission += 1;
+    r.challenge += Object.values(p.challenges || {}).filter(Boolean).length;
   });
   state.responses.filter((x) => x.poll && x.num).forEach((x) => { get(x.num).poll += 1; });
   const cardSess = new Map();
@@ -67,11 +68,11 @@ function participation() {
   state.votes.forEach((v) => { const n = uidNum.get(v.uid); if (n) get(n).cheer += 1; });
   state.ratings.forEach((v) => { const n = uidNum.get(v.rater); if (n) get(n).cheer += 1; });
   state.students.forEach((x) => { if (x.num) { const r = get(x.num); r.nick = r.nick || x.nick || ''; } });
-  const rows = [...S.values()].map((r) => ({ ...r, score: r.quiz + r.right + r.poll + r.think * 2 + r.debug * 3 + r.mission * 5 + r.card * 2 + r.game * 5 + r.research * 3 + Math.min(10, r.cheer) }));
+  const rows = [...S.values()].map((r) => ({ ...r, score: r.quiz + r.right + r.poll + r.think * 2 + r.debug * 3 + r.mission * 5 + r.challenge * 3 + r.card * 2 + r.game * 5 + r.research * 3 + Math.min(10, r.cheer) }));
   rows.sort((a, b) => b.score - a.score || a.num - b.num);
   return rows;
 }
-const COLS = [['quiz', '퀴즈'], ['right', '정답'], ['poll', '투표'], ['think', '생각'], ['debug', '버그'], ['mission', '미션'], ['card', '카드'], ['game', '게임'], ['research', '조사'], ['cheer', '응원']];
+const COLS = [['quiz', '퀴즈'], ['right', '정답'], ['poll', '투표'], ['think', '생각'], ['debug', '버그'], ['mission', '미션'], ['challenge', '도전'], ['card', '카드'], ['game', '게임'], ['research', '조사'], ['cheer', '응원']];
 function drawParticipation() {
   const rows = participation();
   lastRows = rows;

@@ -1,7 +1,7 @@
-import * as db from './db.js?v=26';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=26';
-import { createRunner } from './runner.js?v=26';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=26';
+import * as db from './db.js?v=31';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=31';
+import { createRunner } from './runner.js?v=31';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=31';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -346,6 +346,146 @@ function missionBlock(session) {
   return wrap;
 }
 
+// ---------- 파이그래머 카드 퀴즈 ----------
+function pgCard(name, extra = '') {
+  return `<button class="pg-card pg-${PG_CARDS[name] || 'op'} ${extra}" data-card="${esc(name)}"><span class="pg-face">${esc(name)}</span><span class="pg-foot">››››</span></button>`;
+}
+function pygrammarBlock(session) {
+  const list = PYGRAMMAR[session];
+  if (!list || !list.length) return null;
+  const done = () => localProgress(session).quiz || {};
+  const wrap = h(`<section class="card pygrammar">
+    <h2>🃏 파이그래머 카드 퀴즈 <small class="muted">알맞은 카드를 골라 보세요!</small></h2>
+    <div class="pg-dots">${list.map((q, i) => `<button class="pg-dot" data-i="${i}">${i + 1}</button>`).join('')}</div>
+    <div class="pg-stage"></div>
+    <div class="row between"><button class="btn ghost pg-prev">← 이전</button><span class="pg-score muted"></span><button class="btn pg-next">다음 →</button></div>
+  </section>`);
+  let cur = 0;
+  const stage = wrap.querySelector('.pg-stage');
+  const paintDots = () => {
+    const d = done();
+    wrap.querySelectorAll('.pg-dot').forEach((b, i) => {
+      const id = `pg${i}`;
+      b.className = `pg-dot ${i === cur ? 'on' : ''} ${id in d ? (d[id] ? 'ok' : 'no') : ''}`;
+    });
+    const ids = list.map((_, i) => `pg${i}`).filter((id) => id in d);
+    wrap.querySelector('.pg-score').textContent = ids.length ? `맞힌 카드 ${ids.filter((id) => d[id]).length} / ${list.length}` : `${list.length}문제`;
+  };
+  const show = (i) => {
+    cur = Math.max(0, Math.min(list.length - 1, i));
+    const q = list[cur], id = `pg${cur}`;
+    const fill = q.type === 'fill';
+    const hand = fill ? q.cards : ['True', 'False', 'ERROR'];
+    const codeHtml = esc(q.code).replace('(가)', '<span class="pg-blank">(가)</span>');
+    stage.innerHTML = `<p class="pg-q">${cur + 1}. ${fill ? '아래 (가)에 들어갈 카드는 무엇일까요?' : '아래 코드를 실행하면 어떤 결과가 나올까요?'}</p>
+      <div class="pg-board">
+        <div><div class="pg-head">코드</div><div class="pg-code"><pre>${codeHtml}</pre></div></div>
+        <div><div class="pg-head">${fill ? '출력' : '출력'}</div><div class="pg-out">${fill ? pgCard(q.output, 'static') : '<span class="pg-q-mark">?</span>'}</div></div>
+      </div>
+      <div class="pg-hand">${hand.map((c) => pgCard(c)).join('')}</div>
+      <p class="explain" hidden></p>`;
+    const reveal = (picked) => {
+      const right = q.answers.includes(picked);
+      stage.querySelectorAll('.pg-hand .pg-card').forEach((b) => {
+        b.disabled = true;
+        if (q.answers.includes(b.dataset.card)) b.classList.add('right');
+        else if (b.dataset.card === picked) b.classList.add('wrong');
+      });
+      if (!fill) stage.querySelector('.pg-out').innerHTML = pgCard(q.answers[0], 'static pop');
+      else stage.querySelector('.pg-blank').textContent = picked && right ? picked : q.answers[0];
+      const ex = stage.querySelector('.explain');
+      ex.hidden = false;
+      ex.innerHTML = `<b>${picked == null ? '정답은?' : right ? '정답! 🎉' : '아쉬워요!'}</b> ${esc(q.explain)}${q.answers.length > 1 ? ` <span class="muted">(정답 카드: ${esc(q.answers.join(', '))})</span>` : ''}`;
+    };
+    if (id in done()) reveal(done()[id] ? q.answers[0] : null);
+    stage.querySelectorAll('.pg-hand .pg-card').forEach((b) => {
+      b.onclick = () => {
+        const picked = b.dataset.card, right = q.answers.includes(picked);
+        reveal(picked);
+        saveProgress(session, { quiz: { [id]: right } });
+        saveResponse(session, id, { picked: q.cards ? q.cards.indexOf(picked) : ['True', 'False', 'ERROR'].indexOf(picked), card: picked, right });
+        paintDots();
+      };
+    });
+    wrap.querySelector('.pg-prev').disabled = cur === 0;
+    wrap.querySelector('.pg-next').disabled = cur === list.length - 1;
+    paintDots();
+  };
+  wrap.querySelectorAll('.pg-dot').forEach((b) => { b.onclick = () => show(Number(b.dataset.i)); });
+  wrap.querySelector('.pg-prev').onclick = () => show(cur - 1);
+  wrap.querySelector('.pg-next').onclick = () => show(cur + 1);
+  show(0);
+  return wrap;
+}
+
+// ---------- 도전 미션 (시간이 남을 때) ----------
+function challengeBlock(session) {
+  const list = CHALLENGES[session];
+  if (!list || !list.length) return null;
+  const doneMap = () => localProgress(session).challenges || {};
+  const wrap = h(`<section class="card mission challenge">
+    <h2>🏆 도전 미션 <small class="muted">시간이 남으면 골라서 풀어 보세요!</small></h2>
+    <div class="row ch-tabs">${list.map((c, i) => `<button class="btn ch-tab" data-i="${i}">${c.icon} ${esc(c.title)}<span class="ch-done">${doneMap()[c.id] ? ' ✅' : ''}</span></button>`).join('')}</div>
+    <p class="story ch-story"></p>
+    <div class="todo"><b>📝 할 일</b><ol class="ch-todo"></ol><p class="muted">코드에서 <mark class="hl-blank">___</mark> 빈칸이 내가 채울 곳이에요.</p></div>
+    <div class="runner-host"></div>
+    <div class="mission-status"></div>
+    <div class="row">
+      <button class="btn hint-btn">💡 힌트 보기</button>
+      <button class="btn ghost reset-btn">처음 코드로</button>
+    </div>
+    <ol class="hints" hidden></ol>
+  </section>`);
+  let cur = 0, hintShown = 0;
+  const key = (i) => `draft:${session}:ch:${list[i].id}`;
+  const status = wrap.querySelector('.mission-status');
+  const hintsEl = wrap.querySelector('.hints');
+  const hintBtn = wrap.querySelector('.hint-btn');
+  const runner = createRunner(wrap.querySelector('.runner-host'), {
+    code: localStorage.getItem(key(0)) || list[0].starter,
+    height: 420,
+    onOutput: (out, code, isErr) => {
+      const c = list[cur];
+      const done = !isErr && checkMission(c.check, out, code);
+      localStorage.setItem(key(cur), code);
+      if (done) {
+        status.className = 'mission-status ok'; status.textContent = '✅ 도전 성공! 다른 도전도 해 볼까요?';
+        if (!doneMap()[c.id]) {
+          saveProgress(session, { challenges: { ...doneMap(), [c.id]: true } });
+          wrap.querySelector(`.ch-tab[data-i="${cur}"] .ch-done`).textContent = ' ✅';
+        }
+      } else if (!doneMap()[c.id]) {
+        status.className = 'mission-status';
+        status.textContent = isErr ? '⬜ 오류를 고쳐 보세요' : `⬜ 조금만 더! ${missionProblems(c.check, out, code)[0] || '힌트를 참고하세요'}`;
+      }
+    },
+  });
+  const show = (i) => {
+    if (runner.code.trim()) localStorage.setItem(key(cur), runner.code);
+    cur = i; hintShown = 0;
+    const c = list[i];
+    wrap.querySelectorAll('.ch-tab').forEach((b) => b.classList.toggle('accent', Number(b.dataset.i) === i));
+    wrap.querySelector('.ch-story').textContent = `${c.icon} ${c.story}`;
+    wrap.querySelector('.ch-todo').innerHTML = c.todo.map((t) => `<li>${esc(t)}</li>`).join('');
+    hintsEl.innerHTML = ''; hintsEl.hidden = true; hintBtn.disabled = false;
+    const ok = !!doneMap()[c.id];
+    status.className = `mission-status ${ok ? 'ok' : ''}`;
+    status.textContent = ok ? '✅ 도전 성공!' : '⬜ 빈칸을 채우고 ▶ 실행해 보세요';
+    runner.code = localStorage.getItem(key(i)) || c.starter;
+  };
+  wrap.querySelectorAll('.ch-tab').forEach((b) => { b.onclick = () => show(Number(b.dataset.i)); });
+  wrap.querySelector('.code').addEventListener('input', () => localStorage.setItem(key(cur), runner.code));
+  hintBtn.onclick = () => {
+    const hs = list[cur].hints;
+    hintsEl.hidden = false;
+    if (hintShown < hs.length) { hintsEl.appendChild(h(`<li>${esc(hs[hintShown])}</li>`)); hintShown += 1; }
+    if (hintShown >= hs.length) hintBtn.disabled = true;
+  };
+  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('이 도전의 처음 코드로 되돌릴까요?')) { runner.code = list[cur].starter; localStorage.removeItem(key(cur)); } };
+  show(0);
+  return wrap;
+}
+
 async function openCardModal(session, output) {
   const p = await ensureProfile();
   const data = parseCard(output);
@@ -406,6 +546,9 @@ function renderDay(day) {
     list.appendChild(h(`<a class="session-item ${curSession() === n ? 'current' : ''} ${open ? '' : 'locked-item'}" ${open ? `href="#/s/${n}"` : ''}>
       <span class="num">${n}차시</span><span class="t">${esc(s.title)}</span><span class="g">${esc(s.goal)}</span>
       <span class="badge">${!open ? '🔒' : pr.missionDone ? '🃏 미션 클리어' : curSession() === n ? '지금 수업' : ''}</span></a>`));
+  });
+  if (present && canControl) list.querySelectorAll('a.session-item[href]').forEach((a) => {
+    a.onclick = (e) => { e.preventDefault(); presentJump(Number(a.getAttribute('href').split('/')[2])); };
   });
   app.replaceChildren(el);
 }
@@ -520,7 +663,9 @@ function renderSession(n, sub) {
   add(learnBlock(n, 'mission'), 'mission');
   add(missionBlock(n), 'mission');
   if (s.mission) add(h(`<section class="card class-cards"><h2>🃏 친구들이 만든 카드</h2><div class="cards grid"><p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기] → [갤러리에 올리기]를 눌러 보세요.</p></div></section>`), 'mission');
+  add(challengeBlock(n), 'mission');
   if (s.planning) add(planningBlock(n), 'mission');
+  add(pygrammarBlock(n), 'think');
   add(thinkBlock(n), 'think');
   if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`), 'think');
   add(quizBlock(n, 'exit', '🏁 마무리 퀴즈'), 'exit');
@@ -817,9 +962,17 @@ function markPresent() {
 }
 async function presentMove(d) {
   if (!canControl) return;
-  const order = allSteps();
   const [n, k] = viewPos();
-  const i = Math.max(0, Math.min(order.length - 1, stepPos(n, k) + d));
+  return presentGo(stepPos(n, k) + d);
+}
+// 목차에서 차시·단계를 눌러 바로 이동 (▶처럼, 학생에게 열린 곳보다 앞이면 거기까지 열림)
+function presentJump(n, k) {
+  if (!canControl) return;
+  return presentGo(stepPos(n, k || stepsOf(n)[0]));
+}
+async function presentGo(target) {
+  const order = allSteps();
+  const i = Math.max(0, Math.min(order.length - 1, target));
   const [n2, k2] = order[i];
   const patch = { viewSession: n2, viewStep: k2, viewAt: Date.now() };
   const cur = stepPos(config.currentSession || 1, config.currentStep || stepsOf(Number(config.currentSession) || 1)[0]);
@@ -828,11 +981,29 @@ async function presentMove(d) {
   followView();
   try { await db.setDoc('config', 'app', patch); } catch (e) { toast('넘기기 실패: ' + e.message); }
 }
+function openPresentToc() {
+  document.querySelector('.modal.toc')?.remove();
+  const [vn, vk] = viewPos();
+  const m = h(`<div class="modal toc"><div class="modal-box wide">
+    <div class="row between"><h3>📋 목차 <small class="muted">누르면 바로 그 화면으로 가요</small></h3><button class="btn ghost close">닫기</button></div>
+    ${DAYS.map((d) => `<h4>${d.label}</h4><div class="toc-list">${d.sessions.map((n) => `<div class="toc-row ${n === vn ? 'on' : ''}">
+      <button class="toc-sess" data-n="${n}"><b>${n}차시</b> ${esc(SESSIONS[n].title)}</button>
+      <div class="toc-steps">${stepsOf(n).map((k) => `<button class="chip toc-step ${n === vn && k === vk ? 'on' : ''}" data-n="${n}" data-k="${k}">${esc(stepLabel(n, k))}</button>`).join('')}</div>
+    </div>`).join('')}</div>`).join('')}
+  </div></div>`);
+  m.querySelector('.close').onclick = () => m.remove();
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelectorAll('.toc-sess, .toc-step').forEach((b) => {
+    b.onclick = () => { m.remove(); presentJump(Number(b.dataset.n), b.dataset.k); };
+  });
+  document.body.appendChild(m);
+}
 function setupPresent() {
   const bar = h(`<div class="present-bar">
     ${canControl ? '<button class="btn ghost pb-prev" title="← 키">◀</button>' : ''}
     <span class="pb-label"></span>
     ${canControl ? '<button class="btn pb-next" title="→ 또는 스페이스">▶</button>' : '<span class="muted">선생님 화면을 따라가요</span>'}
+    ${canControl ? '<button class="btn ghost pb-toc" title="T 키">📋 목차</button>' : ''}
     <button class="btn ghost pb-full" title="F 키">⛶ 전체 화면</button>
     ${canControl ? '<span class="pb-open muted"></span>' : ''}</div>`);
   document.body.appendChild(bar);
@@ -840,12 +1011,15 @@ function setupPresent() {
   if (canControl) {
     bar.querySelector('.pb-prev').onclick = () => presentMove(-1);
     bar.querySelector('.pb-next').onclick = () => presentMove(1);
+    bar.querySelector('.pb-toc').onclick = openPresentToc;
   }
   document.addEventListener('keydown', (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); presentMove(1); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); presentMove(-1); }
     else if (e.key === 'f' || e.key === 'F') bar.querySelector('.pb-full').click();
+    else if ((e.key === 't' || e.key === 'T') && canControl) openPresentToc();
+    else if (e.key === 'Escape') document.querySelector('.modal.toc')?.remove();
   });
 }
 let lastSent = '';
