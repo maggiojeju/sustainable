@@ -281,3 +281,18 @@ body.present .timeline li { grid-template-columns: 200px 1fr; }
 .toc-steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .toc-step { background: #ede9ff; color: var(--brand-d); font-size: .85rem; }
 .toc-step.on { background: var(--brand); color: #fff; }
+
+/* 그림이 나오는 실행기: PC에서는 코드와 게임 화면을 좌우로 */
+@media (min-width: 900px) {
+  .runner.has-gfx .runner-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .runner.has-gfx .code-wrap, .runner.has-gfx .code-wrap .code-hl, .runner.has-gfx .code { border-radius: 12px; }
+  .runner.has-gfx .runner-right { position: sticky; top: 64px; }
+  .runner.has-gfx .gfx-host { margin: 0 0 10px; }
+  .runner.has-gfx .console { border-radius: 12px; max-height: 280px; }
+  .runner.has-gfx .input-row .prompt { display: none; }   /* 질문은 바로 위 실행 결과 창에 보여요 */
+  .runner.has-gfx .input-row input { flex: 1; min-width: 0; }
+}
+@media (min-width: 1180px) {
+  /* 화면이 넓으면 그림이 들어간 카드를 본문보다 넓게 펼쳐서 게임 화면을 크게 */
+  body:not(.present) .card:has(.runner.has-gfx) { margin-left: calc(502px - min(700px, 47vw)); margin-right: calc(502px - min(700px, 47vw)); }
+}
