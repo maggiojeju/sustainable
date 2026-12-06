@@ -1,7 +1,7 @@
-import * as db from './db.js?v=13';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=13';
-import { createRunner } from './runner.js?v=13';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=13';
+import * as db from './db.js?v=14';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=14';
+import { createRunner } from './runner.js?v=14';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=14';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -289,11 +289,12 @@ function missionBlock(session) {
   let savedCode = localStorage.getItem(`draft:${session}`) || prog.code || m.starter;
   const isOld = (OLD_STARTERS[session] || []).some((x) => x.trim() === savedCode.trim());
   if (isOld) { savedCode = m.starter; localStorage.removeItem(`draft:${session}`); }
-  const firstLine = m.starter.split('\n')[0];
-  const outdated = savedCode !== m.starter && !savedCode.includes(firstLine) && !(m.levelUp && savedCode.includes(m.levelUp.code.split('\n')[0]));
+  const marker = m.starter.includes('import game') ? 'import game' : null;
+  const outdated = !!marker && !savedCode.includes(marker) && !(m.levelUp && savedCode.includes(m.levelUp.code.split('\n')[0]));
   const wrap = h(`<section class="card mission">
     <h2>🎮 미션: ${esc(m.title)}</h2>
     <p class="story">${esc(m.story)}</p>
+    ${m.todo ? `<div class="todo"><b>📝 할 일</b><ol>${m.todo.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><p class="muted">코드에서 <mark class="hl-blank">___</mark> 빈칸과 <mark class="hl-line-demo">노란 줄</mark>이 내가 채우거나 고칠 곳이에요.</p></div>` : ''}
     ${outdated ? '<p class="note newver">🆕 미션 코드가 새 버전으로 바뀌었어요. [처음 코드로]를 누르면 새 코드를 불러와요. (지금 코드는 사라져요)</p>' : ''}
     <div class="runner-host"></div>
     <div class="mission-status ${prog.missionDone ? 'ok' : ''}">${prog.missionDone ? '✅ 미션 클리어!' : '⬜ 아직 미션 진행 중'}</div>

@@ -1,5 +1,5 @@
 // 파이썬 실행기: 코드 편집기 + 실행 결과 창 + 입력 칸 (+ turtle·게임 그림판)
-import { createGfx } from './gfx.js?v=13';
+import { createGfx } from './gfx.js?v=14';
 const DEFAULT_PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.27.8/';
 const params = new URLSearchParams(location.search);
 export const PYODIDE_URL = params.get('pyodide') || DEFAULT_PYODIDE;
@@ -13,7 +13,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
       <button class="btn ghost stop" disabled>■ 멈추기</button>
       <span class="runner-status"></span>
     </div>
-    <textarea class="code" spellcheck="false" style="height:${height}px"></textarea>
+    <div class="code-wrap"><pre class="code-hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" style="height:${height}px"></textarea></div>
     <div class="gfx-host" hidden></div>
     <div class="console" aria-live="polite"></div>
     <form class="input-row" hidden>
@@ -30,7 +30,22 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
   const field = form.querySelector('input');
   const promptEl = form.querySelector('.prompt');
   const gfx = createGfx(host.querySelector('.gfx-host'));
+  const hl = host.querySelector('.code-hl');
+  const escH = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // 학생이 채울 곳 표시: ___ 는 빨간 칸, ✏️ 가 있는 줄은 노란 줄
+  function paintHl() {
+    hl.innerHTML = ta.value.split('\n').map((l) => {
+      let e = escH(l).replace(/___/g, '<mark class="hl-blank">___</mark>');
+      if (l.includes('✏️')) e = `<span class="hl-line">${e || ' '}</span>`;
+      return e;
+    }).join('\n') + '\n';
+    syncHl();
+  }
+  function syncHl() { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; }
+  ta.addEventListener('input', paintHl);
+  ta.addEventListener('scroll', syncHl);
   ta.value = code;
+  paintHl();
   ta.readOnly = readOnly;
 
   // Tab 키로 들여쓰기
@@ -40,6 +55,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
       const s = ta.selectionStart;
       ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(ta.selectionEnd);
       ta.selectionStart = ta.selectionEnd = s + 4;
+      paintHl();
     }
   });
 
@@ -98,7 +114,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     runBtn.disabled = true;
     stopBtn.disabled = false;
     status.textContent = '파이썬 준비 중… (처음 한 번은 10초쯤 걸려요)';
-    worker = new Worker(new URL('./py-worker.js?v=13', import.meta.url));
+    worker = new Worker(new URL('./py-worker.js?v=14', import.meta.url));
     const id = runId;
     worker.onmessage = (e) => {
       const m = e.data;
@@ -149,7 +165,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
 
   return {
     get code() { return ta.value; },
-    set code(v) { ta.value = v; },
+    set code(v) { ta.value = v; paintHl(); },
     get output() { return transcript; },
     run,
     stop,

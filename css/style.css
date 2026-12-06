@@ -211,3 +211,13 @@ body.present .dist-row .db { height: 24px; }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .compare pre { min-height: 120px; }
 @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } .timeline li { grid-template-columns: 1fr; } }
+.code-wrap { position: relative; background: #1e2230; border-radius: 12px 12px 0 0; }
+.code-wrap .code-hl { position: absolute; inset: 0; margin: 0; font-family: "D2Coding", Consolas, "Courier New", monospace; font-size: 15px; line-height: 1.4; padding: 12px 14px; tab-size: 4; white-space: pre; color: transparent; overflow: hidden; pointer-events: none; border-radius: 12px 12px 0 0; }
+.code-wrap textarea.code { position: relative; background: transparent; display: block; }
+.code-hl .hl-blank { background: rgba(255, 82, 82, .75); color: transparent; border-radius: 3px; box-shadow: 0 0 0 2px rgba(255, 82, 82, .35); }
+.code-hl .hl-line { background: rgba(255, 210, 60, .22); display: inline-block; min-width: 100%; box-shadow: inset 3px 0 0 #ffd23f; }
+.todo { background: #fffbea; border: 1px solid #ffe58a; border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.todo ol { margin: 6px 0 4px 18px; padding: 0; }
+.todo p { margin: 4px 0 0; font-size: .9rem; }
+.todo .hl-blank { background: rgba(255, 82, 82, .75); color: #fff; border-radius: 3px; padding: 0 3px; }
+.todo .hl-line-demo { background: rgba(255, 210, 60, .45); border-left: 3px solid #ffd23f; padding: 0 4px; }

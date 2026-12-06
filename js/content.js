@@ -43,14 +43,15 @@ export const SESSIONS = {
     mission: {
       title: '내 캐릭터 상태창 만들기',
       story: '쓰레기섬에 떨어진 나. 살아남으려면 먼저 내 캐릭터부터 만들어야 한다!',
-      starter: `name = "___"          # 내 캐릭터 이름
-job = "분리수거 마스터"   # 직업도 바꿔 보세요
+      todo: ["빨간 ___ 두 곳에 내 캐릭터 이름과 무기를 써요.", "노란 줄 자리에 직업, HP, 무기를 보여 주는 print 줄을 1개 이상 써요.", "▶ 실행 → 맨 아래 CARD| 줄이 나오면 [카드로 만들기]!"],
+      starter: `name = "___"          # ✏️ 내 캐릭터 이름
+job = "분리수거 마스터"   # ✏️ 직업도 바꿔 보세요
 level = 1
 hp = 100
-weapon = "___"        # 내 무기 (예: 찌그러진 텀블러)
+weapon = "___"        # ✏️ 내 무기 (예: 찌그러진 텀블러)
 print("+----------------------------+")
 print(f"|  {name}  Lv.{level}")
-# 여기에 직업, HP, 무기를 출력하는 줄을 써 보세요
+# ✏️ 여기에 직업, HP, 무기를 출력하는 print 줄을 써 보세요
 
 print("+----------------------------+")
 level = 2
@@ -78,10 +79,11 @@ print(f"CARD|{name}|{job}|Lv.{level}|HP {hp}|{weapon}")`,
     mission: {
       title: '매점 영수증 + 데미지 계산기',
       story: '전투 전 매점 쇼핑! 진짜 영수증처럼 출력하고, 보스를 몇 번 때려야 하는지 계산하라.',
+      todo: ["total = ___ 에 합계를 구하는 식을 써요. (컵라면 2개 + 콜라 + 젤리)", "거스름돈을 1000원 지폐 몇 장과 동전으로 나눠요. 몫 // 과 나머지 %", "보스를 다 때리고 남는 HP를 계산해요."],
       starter: `ramen = 1500
 cola = 2000
 jelly = 1200
-total = ___                 # 컵라면 2개 + 콜라 + 젤리
+total = ___                 # ✏️ 컵라면 2개 + 콜라 + 젤리
 change = 10000 - total
 print("====== 애월중 매점 영수증 ======")
 print(f"컵라면 x2      {ramen * 2}원")
@@ -90,13 +92,13 @@ print(f"젤리 x1        {jelly}원")
 print("------------------------------")
 print(f"합계           {total}원")
 print(f"거스름돈       {change}원")
-print(f" = 1000원 {___}장 + 동전 {___}원")   # 몫과 나머지!
+print(f" = 1000원 {___}장 + 동전 {___}원")   # ✏️ 몫과 나머지!
 
 attack = 27
 damage = attack * 2 - 4
 boss_hp = 320
 print(f"텀블러 공격! {damage} 데미지!")
-print(f"{boss_hp // damage}번 때려도 보스 HP가 {___} 남는다")`,
+print(f"{boss_hp // damage}번 때려도 보스 HP가 {___} 남는다")   # ✏️ 남는 HP는?`,
       check: { out: ['합계\\s+6200원', '1000원 3장', '동전 800원', 'HP가 20'], outNot: [] },
       hints: ['total = ramen * 2 + cola + jelly', '1000원 몇 장? change // 1000, 남는 동전은 change % 1000', '보스 남은 HP는 boss_hp % damage'],
     },
@@ -120,11 +122,12 @@ print(f"{boss_hp // damage}번 때려도 보스 HP가 {___} 남는다")`,
     mission: {
       title: '캐릭터 생성기 + "공격력 2020" 버그 잡기',
       story: '친구가 이름과 공격력을 입력하면 캐릭터가 태어난다. 그런데… 레벨업을 했더니 공격력이 이상하다?!',
+      todo: ["그대로 ▶ 실행하고 공격력에 20을 넣어 보세요. 레벨업 공격력이 이상하죠?", "input()으로 받은 값을 숫자로 바꿔서 버그를 고쳐요.", "다시 실행해서 20을 넣었을 때 40이 나오면 성공!"],
       starter: `name = input("캐릭터 이름: ")
 power = input("공격력 (1~50): ")
 print(f"{name} 탄생! 공격력 {power}")
 print(f"레벨업! 공격력이 {power * 2}이(가) 되었다")
-# 공격력 20을 넣었는데 2020이 나온다면? 버그를 고쳐 보세요!
+# ✏️ 공격력 20을 넣었는데 2020이 나온다면? 위쪽 코드에서 버그를 고쳐 보세요!
 print(f"CARD|{name}|신입 용사|Lv.2|HP 100|공격력 {power * 2}")`,
       check: { code: ['int\\('], out: ['CARD\\|'] },
       hints: ['먼저 그대로 실행해서 20을 넣어 보세요. 무슨 일이 생기나요?', 'input()은 무조건 글자(str)로 받아요.', 'power = int(input("공격력 (1~50): "))'],
@@ -146,12 +149,13 @@ print(f"CARD|{name}|신입 용사|Lv.2|HP 100|공격력 {power * 2}")`,
     mission: {
       title: '몬스터 약점 스캐너',
       story: '쓰레기 몬스터 "페트라곤"의 약점을 찾아라. 스캐너는 True / False 로만 대답한다.',
+      todo: ["첫 번째 ___ 에 and 또는 or를 넣어요. (라벨도 뜯고 찌그러뜨려야 성공)", "두 번째 ___ 에 비교 연산자를 넣어요. (50 이상이면 한 방)", "y/n과 숫자를 여러 가지로 넣어 True/False를 확인해요."],
       starter: `monster = "페트라곤"
 label = input("라벨을 뜯었나? (y/n): ") == "y"
 crushed = input("찌그러뜨렸나? (y/n): ") == "y"
-print(f"{monster} 약점 공격 성공: {label ___ crushed}")   # and? or?
+print(f"{monster} 약점 공격 성공: {label ___ crushed}")   # ✏️ and? or?
 power = int(input("내 공격력: "))
-print(f"한 방에 쓰러뜨릴 수 있나? {power ___ 50}")        # 비교 연산자를 넣어요`,
+print(f"한 방에 쓰러뜨릴 수 있나? {power ___ 50}")        # ✏️ 비교 연산자를 넣어요`,
       check: { code: ['\\band\\b|\\bor\\b', '>=|<=|>|<|=='], codeNot: ['___'], out: ['True|False'] },
       hints: ['둘 다 해야 성공이면 and, 하나만 해도 되면 or', '공격력이 50 이상이면? power >= 50'],
     },
@@ -173,8 +177,9 @@ print(f"한 방에 쓰러뜨릴 수 있나? {power ___ 50}")        # 비교 연
     mission: {
       title: '로딩바 + 보스 체력바',
       story: '게임 로딩 화면과, 엔터를 칠 때마다 줄어드는 보스 체력바를 만들어라. 실행하면 아래에 진짜 게임 화면이 나타난다!',
+      todo: ["range(___) 에 로딩바 칸 수를 넣어요.", "boss_hp = ___ 에 HP가 줄어드는 식을 써요.", "▶ 실행 → 엔터를 눌러 공격하면 아래 게임 화면의 체력바가 줄어요!"],
       starter: `import game
-for i in range(___):
+for i in range(___):            # ✏️ 로딩바 10칸
     print("게임 로딩 중 " + "■" * (i + 1) + "□" * (9 - i))
 
 boss_hp = 10
@@ -182,7 +187,7 @@ game.monster("페트라곤", boss_hp)
 while boss_hp > 0:
     print("페트라곤 HP " + "█" * boss_hp + "░" * (10 - boss_hp))
     input("엔터를 눌러 공격!")
-    boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요
+    boss_hp = ___            # ✏️ 한 번 때릴 때마다 HP가 줄어야 해요
     game.effect("hit", 2)
     game.boss_hp(boss_hp)
 game.effect("win")
@@ -194,7 +199,7 @@ t = turtle.Turtle()
 t.speed(8)
 
 # 1) 정다각형: sides 를 3, 4, 6, 8 로 바꿔 보세요
-sides = 6
+sides = 6                    # ✏️ 숫자를 바꿔 보세요
 t.color("green", "lightgreen")
 t.begin_fill()
 for i in range(sides):
@@ -243,6 +248,7 @@ print("거북이 그림 완성!")` },
     mission: {
       title: '퀴즈 배틀: 정답이 곧 공격이다',
       story: '페트라곤이 분리배출 문제로 공격해 온다. 정답이면 반사, 틀리면 내 HP가 깎인다!',
+      todo: ["elif ___ 에 틀린 답일 때의 조건을 써요.", "마지막 ___ 를 \"나머지 모든 경우\"로 바꿔요.", "1, 2, 3, 엉뚱한 글자를 넣어 세 가지 결과를 모두 확인해요."],
       starter: `import game
 my_hp = 3
 boss_hp = 60
@@ -255,12 +261,12 @@ if answer == "2":
     game.effect("hit", 30)
     game.boss_hp(boss_hp)
     print("반사 성공! 페트라곤에게 30 데미지")
-elif ___:
+elif ___:                 # ✏️ 틀린 답일 때
     my_hp = my_hp - 1
     game.effect("hurt", 1)
     game.my_hp(my_hp)
     print(f"으악! 뼈는 음식물도 플라스틱도 아니다. 남은 HP {my_hp}")
-___:
+___:                      # ✏️ 나머지 모든 경우
     game.effect("miss")
     print("버튼을 잘못 눌렀다! 턴을 넘긴다")`,
       check: { code: ['\\bif\\b', '\\belif\\b', '\\belse\\b'], codeNot: ['___'], out: ['데미지|HP|턴'] },
@@ -272,7 +278,7 @@ combo = 0
 game.monster("캔고블린", boss_hp)
 game.my_hp(my_hp)
 for turn in range(6):
-    q = random.randint(1, 3)          # 문제를 무작위로 뽑아요
+    q = random.randint(1, 3)          # ✏️ 문제를 우리 조 것으로 바꿔 보세요
     if q == 1:
         answer = input("영수증은? (1 종이류 / 2 종량제 봉투): ")
         right = "2"
@@ -327,6 +333,7 @@ else:
     mission: {
       title: '분리배출 도우미 업그레이드',
       story: 'learnX의 분리배출 도우미에 기능을 더하라. 모르는 쓰레기를 넣으면 안내하는 else, 그리고 새 품목 하나 이상!',
+      todo: ["elif로 새 쓰레기 품목을 하나 이상 추가해요.", "모르는 쓰레기를 넣으면 안내하는 else를 추가해요.", "실행해서 여러 품목을 넣어 보고 \"종료\"로 끝내요."],
       starter: `분리배출 = True
 print("--- 올바른 분리배출 도우미 가동합니다 ---")
 
@@ -339,7 +346,7 @@ while 분리배출:
     elif 쓰레기 == "종료":
         분리배출 = False
         print("도우미를 종료합니다. 지구를 아껴줘서 고마워요!")
-    # 새 품목을 elif로 추가하고, 모르는 쓰레기는 else로 안내해 보세요`,
+    # ✏️ 새 품목을 elif로 추가하고, 모르는 쓰레기는 else로 안내해 보세요`,
       check: { code: ['\\belse\\s*:'], codeMin: { 'elif': 3 }, out: ['종료합니다'] },
       hints: ['elif 쓰레기 == "치킨 뼈": print("종량제 봉투에!")', 'else: print("올바른 종류를 입력해주세요.")', '마지막에 "종료"를 입력해야 끝나요.'],
     },
@@ -376,6 +383,7 @@ while 분리배출:
     mission: {
       title: '쓰레기섬 탈출: 내 게임 완성하기',
       story: '지금까지 만든 부품(상태창·계산·입력·판별·반복·조건)을 조립해서 친구가 플레이할 게임을 출시하라! 랜덤 문제, 7초 제한, 콤보, 분노 모드, 랭크까지 들어 있다.',
+      todo: ["노란 줄의 몬스터와 문제를 우리 조가 조사한 내용으로 바꿔요.", "직접 플레이해서 너무 쉬우면 boss_hp나 제한 시간(7초)을 바꿔요.", "완성되면 [🚀 게임 출시하기]로 친구들에게 공유!"],
       starter: `import game, random, time
 
 name = input("용사 이름: ")
@@ -385,7 +393,7 @@ turn = 0
 combo = 0
 rage = False
 game.start(f"{name}의 쓰레기섬 탈출")
-game.monster("페트라곤", boss_hp)
+game.monster("페트라곤", boss_hp)      # ✏️ 몬스터: 페트라곤, 캔고블린, 비닐유령
 game.my_hp(my_hp)
 print(f"===== {name}의 쓰레기섬 탈출 =====")
 print("⏱ 7초 안에 맞혀야 공격이 들어간다!")
@@ -394,6 +402,7 @@ while boss_hp > 0 and my_hp > 0:
     turn = turn + 1
     print(f"[{turn}턴] 보스 HP {boss_hp}   내 HP " + "♥" * my_hp)
     q = random.randint(1, 6)
+    # ✏️ 아래 문제와 정답(right)을 우리 조가 조사한 내용으로 바꿔 보세요
     if q == 1:
         question = "치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): "
         right = "2"
@@ -613,7 +622,7 @@ export function stepPos(n, k) { return allSteps().findIndex(([m, kk]) => m === N
 export function dayOfSession(n) { return (DAYS.find((d) => d.sessions.includes(Number(n))) || DAYS[0]).day; }
 
 // 예전 버전 미션 코드 (학생 브라우저에 남아 있으면 새 코드로 바꿔 주기 위해)
-export const OLD_STARTERS = {"6": ["for i in range(___):\n    print(\"게임 로딩 중 \" + \"■\" * (i + 1) + \"□\" * (9 - i))\n\nboss_hp = 10\nwhile boss_hp > 0:\n    print(\"페트라곤 HP \" + \"█\" * boss_hp + \"░\" * (10 - boss_hp))\n    input(\"엔터를 눌러 공격!\")\n    boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요\nprint(\"페트라곤을 쓰러뜨렸다!\")"], "7": ["my_hp = 3\nanswer = input(\"페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투): \")\nif answer == \"2\":\n    print(\"반사 성공! 페트라곤에게 30 데미지\")\nelif ___:\n    my_hp = my_hp - 1\n    print(f\"으악! 뼈는 음식물이 아니다. 남은 HP {my_hp}\")\n___:\n    print(\"버튼을 잘못 눌렀다! 턴을 넘긴다\")"], "10": ["name = input(\"용사 이름: \")\nmy_hp = 3\nboss_hp = 100\nturn = 0\nprint(f\"===== {name}의 쓰레기섬 탈출 =====\")\nwhile boss_hp > 0 and my_hp > 0:\n    turn = turn + 1\n    print(f\"[{turn}턴] 보스 \" + \"█\" * (boss_hp // 10) + f\" {boss_hp}   내 HP \" + \"♥\" * my_hp)\n    if turn % 3 == 1:\n        answer = input(\"보스: 치킨 뼈는 어디에 버릴까? (1 음식물 / 2 종량제 봉투): \")\n        right = \"2\"\n    elif turn % 3 == 2:\n        answer = input(\"보스: 영수증은? (1 종량제 봉투 / 2 종이류): \")\n        right = \"1\"\n    else:\n        answer = input(\"보스: 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): \")\n        right = \"2\"\n    if answer == right:\n        boss_hp = boss_hp - 40\n        print(\"명중! 보스에게 40 데미지!\")\n    else:\n        my_hp = my_hp - 1\n        print(\"틀렸다! 보스의 반격!\")\nif boss_hp <= 0:\n    print(f\"{name}, 쓰레기섬 탈출 성공!\")\nelse:\n    print(\"GAME OVER... 다시 도전?\")\nprint(f\"RESULT|{name}|{turn}턴|남은 HP {my_hp}\")"]};
+export const OLD_STARTERS = {"6": ["for i in range(___):\n    print(\"게임 로딩 중 \" + \"■\" * (i + 1) + \"□\" * (9 - i))\n\nboss_hp = 10\nwhile boss_hp > 0:\n    print(\"페트라곤 HP \" + \"█\" * boss_hp + \"░\" * (10 - boss_hp))\n    input(\"엔터를 눌러 공격!\")\n    boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요\nprint(\"페트라곤을 쓰러뜨렸다!\")", "import game\nfor i in range(___):\n    print(\"게임 로딩 중 \" + \"■\" * (i + 1) + \"□\" * (9 - i))\n\nboss_hp = 10\ngame.monster(\"페트라곤\", boss_hp)\nwhile boss_hp > 0:\n    print(\"페트라곤 HP \" + \"█\" * boss_hp + \"░\" * (10 - boss_hp))\n    input(\"엔터를 눌러 공격!\")\n    boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요\n    game.effect(\"hit\", 2)\n    game.boss_hp(boss_hp)\ngame.effect(\"win\")\nprint(\"페트라곤을 쓰러뜨렸다!\")"], "7": ["my_hp = 3\nanswer = input(\"페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투): \")\nif answer == \"2\":\n    print(\"반사 성공! 페트라곤에게 30 데미지\")\nelif ___:\n    my_hp = my_hp - 1\n    print(f\"으악! 뼈는 음식물이 아니다. 남은 HP {my_hp}\")\n___:\n    print(\"버튼을 잘못 눌렀다! 턴을 넘긴다\")", "import game\nmy_hp = 3\nboss_hp = 60\ngame.monster(\"페트라곤\", boss_hp)\ngame.my_hp(my_hp)\ngame.say(\"치킨 뼈는 어디에 버릴까?\")\nanswer = input(\"페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): \")\nif answer == \"2\":\n    boss_hp = boss_hp - 30\n    game.effect(\"hit\", 30)\n    game.boss_hp(boss_hp)\n    print(\"반사 성공! 페트라곤에게 30 데미지\")\nelif ___:\n    my_hp = my_hp - 1\n    game.effect(\"hurt\", 1)\n    game.my_hp(my_hp)\n    print(f\"으악! 뼈는 음식물도 플라스틱도 아니다. 남은 HP {my_hp}\")\n___:\n    game.effect(\"miss\")\n    print(\"버튼을 잘못 눌렀다! 턴을 넘긴다\")"], "10": ["name = input(\"용사 이름: \")\nmy_hp = 3\nboss_hp = 100\nturn = 0\nprint(f\"===== {name}의 쓰레기섬 탈출 =====\")\nwhile boss_hp > 0 and my_hp > 0:\n    turn = turn + 1\n    print(f\"[{turn}턴] 보스 \" + \"█\" * (boss_hp // 10) + f\" {boss_hp}   내 HP \" + \"♥\" * my_hp)\n    if turn % 3 == 1:\n        answer = input(\"보스: 치킨 뼈는 어디에 버릴까? (1 음식물 / 2 종량제 봉투): \")\n        right = \"2\"\n    elif turn % 3 == 2:\n        answer = input(\"보스: 영수증은? (1 종량제 봉투 / 2 종이류): \")\n        right = \"1\"\n    else:\n        answer = input(\"보스: 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): \")\n        right = \"2\"\n    if answer == right:\n        boss_hp = boss_hp - 40\n        print(\"명중! 보스에게 40 데미지!\")\n    else:\n        my_hp = my_hp - 1\n        print(\"틀렸다! 보스의 반격!\")\nif boss_hp <= 0:\n    print(f\"{name}, 쓰레기섬 탈출 성공!\")\nelse:\n    print(\"GAME OVER... 다시 도전?\")\nprint(f\"RESULT|{name}|{turn}턴|남은 HP {my_hp}\")", "import game, random, time\n\nname = input(\"용사 이름: \")\nmy_hp = 5\nboss_hp = 200\nturn = 0\ncombo = 0\nrage = False\ngame.start(f\"{name}의 쓰레기섬 탈출\")\ngame.monster(\"페트라곤\", boss_hp)\ngame.my_hp(my_hp)\nprint(f\"===== {name}의 쓰레기섬 탈출 =====\")\nprint(\"⏱ 7초 안에 맞혀야 공격이 들어간다!\")\n\nwhile boss_hp > 0 and my_hp > 0:\n    turn = turn + 1\n    print(f\"[{turn}턴] 보스 HP {boss_hp}   내 HP \" + \"♥\" * my_hp)\n    q = random.randint(1, 6)\n    if q == 1:\n        question = \"치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): \"\n        right = \"2\"\n    elif q == 2:\n        question = \"영수증은? (1 종이류 / 2 플라스틱 / 3 종량제 봉투): \"\n        right = \"3\"\n    elif q == 3:\n        question = \"귤껍질은? (1 음식물 / 2 종량제 봉투 / 3 종이류): \"\n        right = \"1\"\n    elif q == 4:\n        question = \"다 쓴 칫솔은? (1 플라스틱 / 2 종량제 봉투 / 3 캔류): \"\n        right = \"2\"\n    elif q == 5:\n        question = \"우유팩은? (1 일반 종이와 함께 / 2 종량제 봉투 / 3 종이팩 따로): \"\n        right = \"3\"\n    else:\n        question = \"태평양 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): \"\n        right = \"2\"\n    game.say(question.split(\"?\")[0] + \"?\")\n\n    start = time.time()\n    answer = input(question)\n    spent = time.time() - start\n\n    if answer == right and spent <= 7:\n        combo = combo + 1\n        damage = random.randint(20, 35) + combo * 5\n        if random.randint(1, 5) == 1:\n            damage = damage * 2\n            game.effect(\"critical\", damage)\n            print(f\"크리티컬!! {damage} 데미지! ({combo}콤보)\")\n        else:\n            game.effect(\"hit\", damage)\n            print(f\"명중! {damage} 데미지! ({combo}콤보)\")\n        boss_hp = boss_hp - damage\n        game.boss_hp(boss_hp)\n    else:\n        if answer == right:\n            print(f\"정답이지만 너무 느렸다! ({spent:.1f}초)\")\n        else:\n            print(f\"틀렸다! 정답은 {right}번\")\n        combo = 0\n        attack = 1\n        if rage:\n            attack = 2\n        my_hp = my_hp - attack\n        game.effect(\"hurt\", attack)\n        game.my_hp(my_hp)\n        print(f\"보스의 반격! 내 HP -{attack}\")\n\n    if boss_hp > 0 and boss_hp <= 100 and rage == False:\n        rage = True\n        game.say(\"크아아! 분노 모드! 반격이 두 배다!\")\n        print(\"⚠️ 페트라곤이 분노했다! 이제 반격 데미지 2배\")\n\nif boss_hp <= 0:\n    game.effect(\"win\")\n    if turn <= 5 and my_hp >= 4:\n        rank = \"S\"\n    elif turn <= 8:\n        rank = \"A\"\n    else:\n        rank = \"B\"\n    print(f\"{name}, 쓰레기섬 탈출 성공! 랭크 {rank}\")\nelse:\n    game.effect(\"lose\")\n    rank = \"F\"\n    print(\"GAME OVER... 다시 도전?\")\nprint(f\"RESULT|{name}|{rank}랭크 · {turn}턴|남은 HP {my_hp}\")"], "2": ["name = \"___\"          # 내 캐릭터 이름\njob = \"분리수거 마스터\"   # 직업도 바꿔 보세요\nlevel = 1\nhp = 100\nweapon = \"___\"        # 내 무기 (예: 찌그러진 텀블러)\nprint(\"+----------------------------+\")\nprint(f\"|  {name}  Lv.{level}\")\n# 여기에 직업, HP, 무기를 출력하는 줄을 써 보세요\n\nprint(\"+----------------------------+\")\nlevel = 2\nprint(f\"띠링! 레벨업! 이제 Lv.{level}\")\nprint(f\"CARD|{name}|{job}|Lv.{level}|HP {hp}|{weapon}\")"], "3": ["ramen = 1500\ncola = 2000\njelly = 1200\ntotal = ___                 # 컵라면 2개 + 콜라 + 젤리\nchange = 10000 - total\nprint(\"====== 애월중 매점 영수증 ======\")\nprint(f\"컵라면 x2      {ramen * 2}원\")\nprint(f\"콜라 x1        {cola}원\")\nprint(f\"젤리 x1        {jelly}원\")\nprint(\"------------------------------\")\nprint(f\"합계           {total}원\")\nprint(f\"거스름돈       {change}원\")\nprint(f\" = 1000원 {___}장 + 동전 {___}원\")   # 몫과 나머지!\n\nattack = 27\ndamage = attack * 2 - 4\nboss_hp = 320\nprint(f\"텀블러 공격! {damage} 데미지!\")\nprint(f\"{boss_hp // damage}번 때려도 보스 HP가 {___} 남는다\")"], "4": ["name = input(\"캐릭터 이름: \")\npower = input(\"공격력 (1~50): \")\nprint(f\"{name} 탄생! 공격력 {power}\")\nprint(f\"레벨업! 공격력이 {power * 2}이(가) 되었다\")\n# 공격력 20을 넣었는데 2020이 나온다면? 버그를 고쳐 보세요!\nprint(f\"CARD|{name}|신입 용사|Lv.2|HP 100|공격력 {power * 2}\")"], "5": ["monster = \"페트라곤\"\nlabel = input(\"라벨을 뜯었나? (y/n): \") == \"y\"\ncrushed = input(\"찌그러뜨렸나? (y/n): \") == \"y\"\nprint(f\"{monster} 약점 공격 성공: {label ___ crushed}\")   # and? or?\npower = int(input(\"내 공격력: \"))\nprint(f\"한 방에 쓰러뜨릴 수 있나? {power ___ 50}\")        # 비교 연산자를 넣어요"], "8": ["분리배출 = True\nprint(\"--- 올바른 분리배출 도우미 가동합니다 ---\")\n\nwhile 분리배출:\n    쓰레기 = input(\"쓰레기 종류 입력 (플라스틱 / 페트병 / 종료): \")\n    if 쓰레기 == \"플라스틱\":\n        print(\"깨끗이 씻어서 버리기!\")\n    elif 쓰레기 == \"페트병\":\n        print(\"라벨 뜯고 찌그러뜨려서 버리기!\")\n    elif 쓰레기 == \"종료\":\n        분리배출 = False\n        print(\"도우미를 종료합니다. 지구를 아껴줘서 고마워요!\")\n    # 새 품목을 elif로 추가하고, 모르는 쓰레기는 else로 안내해 보세요"]};
 
 // 버그 잡기 미션: AI가 짜 준 코드인데 뭔가 이상하다!
 export const DEBUG = {
