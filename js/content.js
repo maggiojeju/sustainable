@@ -546,7 +546,7 @@ t.write(f"넓이 {area}  둘레 {around}", align="center", font=("Arial", 14, "b
 t.hideturtle()
 print(f"한 변 {side} → 넓이 {area}, 둘레 {around}")
 print("💡 forward와 left 두 줄이 4번 반복되죠? 6차시 for문을 배우면 2줄로 줄일 수 있어요!")`,
-      check: { code: ['side\\s*\\*\\s*side|side\\s*\\*\\*\\s*2', 'side\\s*\\*\\s*4|4\\s*\\*\\s*side'], codeNot: ['___'], out: ['넓이 \\d+'] },
+      check: { codeNot: ['___'], verify: 'square' },
       hints: ['area = side * side (또는 side ** 2)', 'around = side * 4', '정사각형 색은 t.color("선 색", "채우기 색")에서 바꿀 수 있어요.'] },
     { id: 'thermo', icon: '🌡️', title: '섭씨 → 화씨 온도계',
       story: '미국 날씨 앱은 화씨(°F)를 써요. 섭씨를 넣으면 화씨로 바꾸고, 온도계 기둥이 올라가요.',
@@ -600,7 +600,7 @@ t.goto(40, 115)
 t.write("40°C", font=("Arial", 10, "normal"))
 t.goto(-40, -130 + height)
 t.write(f"{c}°C = {f}°F", align="right", font=("Arial", 14, "bold"))`,
-      check: { code: ['c\\s*\\*\\s*9\\s*/\\s*5\\s*\\+\\s*32|9\\s*/\\s*5\\s*\\*\\s*c\\s*\\+\\s*32|c\\s*\\*\\s*1\\.8\\s*\\+\\s*32|\\(\\s*c\\s*\\*\\s*9\\s*/\\s*5\\s*\\)\\s*\\+\\s*32', 'c\\s*>=\\s*30', 'c\\s*<\\s*0'], codeNot: ['___'], out: ['화씨 -?[\\d.]+도', 'True|False'] },
+      check: { code: ['c\\s*>=\\s*30', 'c\\s*<\\s*0'], codeMsg: ['"30도 이상"은 그 수를 포함하니까 c >= 30 이에요.', '"0도 미만"은 그 수를 포함하지 않으니까 c < 0 이에요.'], codeNot: ['___'], verify: 'thermo' },
       hints: ['f = c * 9 / 5 + 32', '이상은 그 수를 포함하니까 >= , 미만은 포함하지 않으니까 <', '섭씨 100도(물이 끓는 온도)는 화씨 212도! 기둥은 넘치지만 계산은 맞아요.'] },
     { id: 'clock', icon: '⏰', title: '초를 넣으면 시계가 돌아가요',
       story: '하루가 시작되고 몇 초가 지났는지 넣으면, 몫(//)과 나머지(%)로 시·분·초를 구해서 시곗바늘을 그려요.',
@@ -663,7 +663,7 @@ t.goto(0, 0)
 t.dot(14, "black")
 t.goto(0, 165)
 t.write(f"{hour}:{minute}:{second}", align="center", font=("Arial", 18, "bold"))`,
-      check: { code: ['sec\\s*%\\s*3600\\s*//\\s*60|\\(\\s*sec\\s*%\\s*3600\\s*\\)\\s*//\\s*60|sec\\s*//\\s*60\\s*%\\s*60|\\(\\s*sec\\s*//\\s*60\\s*\\)\\s*%\\s*60', 'sec\\s*%\\s*60'], codeNot: ['___'], out: ['\\d+시간 \\d+분 \\d+초'] },
+      check: { codeNot: ['___'], verify: 'clock' },
       hints: ['minute = sec % 3600 // 60', 'second = sec % 60', '45000초는 12시간 30분 0초예요. 시곗바늘이 12시 반을 가리키면 성공!'] },
     { id: 'leap', icon: '📅', title: '윤년 판별기',
       story: '2월이 29일까지 있는 해가 윤년! 규칙: 4로 나누어떨어지고 100으로는 안 나누어떨어지면 윤년. 단, 400으로 나누어떨어지면 무조건 윤년.',
@@ -684,7 +684,7 @@ print("■ " * 7)
 print("■ " * 7)
 print("★ " * (days - 28) + "← 2월 29일 보너스 데이!" * leap)
 print(f"2월 29일생은 생일이 4년에 한 번! {year}년엔 생일 파티 가능? {leap}")`,
-      check: { code: ['year\\s*%\\s*400\\s*==\\s*0', '\\(\\s*rule1\\s+and\\s+rule2\\s*\\)\\s+or\\s+rule3'], codeNot: ['___'], out: ['윤년인가\\? (True|False)'] },
+      check: { code: ['\\(\\s*rule1\\s+and\\s+rule2\\s*\\)\\s+or\\s+rule3'], codeMsg: ['leap = (rule1 ___ rule2) ___ rule3 에서 앞의 두 규칙은 둘 다 맞아야 하고(and), 400 규칙은 그것만 맞아도 돼요(or).'], codeNot: ['___'], verify: 'leap' },
       hints: ['rule3 = year % 400 == 0', '앞의 두 규칙은 둘 다 맞아야 하니까 and, 400 규칙은 그것만 맞아도 되니까 or', 'leap = (rule1 and rule2) or rule3'] },
   ],
 };
