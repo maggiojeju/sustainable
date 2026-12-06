@@ -222,3 +222,7 @@ body.present .dist-row .db { height: 24px; }
 .todo .hl-blank { background: rgba(255, 82, 82, .75); color: #fff; border-radius: 3px; padding: 0 3px; }
 .todo .hl-line-demo { background: rgba(255, 210, 60, .45); border-left: 3px solid #ffd23f; padding: 0 4px; }
 body.present .timeline li { grid-template-columns: 200px 1fr; }
+.top5-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.top5-card { background: linear-gradient(135deg, #fff7d6, #ffe9a8); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.top5-card .medal { font-size: 2rem; }
+.part-table td, .part-table th { text-align: center; }
