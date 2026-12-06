@@ -1,7 +1,7 @@
-import * as db from './db.js?v=11';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=11';
-import { createRunner } from './runner.js?v=11';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=11';
+import * as db from './db.js?v=12';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=12';
+import { createRunner } from './runner.js?v=12';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=12';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -125,6 +125,45 @@ async function saveProgress(session, patch) {
 function localProgress(session) { try { return JSON.parse(localStorage.getItem(`progress:${session}`)) || {}; } catch { return {}; } }
 
 // ---------- 퀴즈 ----------
+function pollBlock(session, stage) {
+  const polls = (POLLS[session] || []).filter((x) => x.stage === stage);
+  if (!polls.length) return null;
+  const wrap = h('<div class="poll-group"></div>');
+  const saved = localProgress(session).polls || {};
+  polls.forEach((p) => {
+    const sec = h(`<section class="card poll-card"><h2>${esc(p.title)}</h2><p class="muted">정답은 없어요. 우리 반은 어떤지 함께 봐요!</p></section>`);
+    p.items.forEach((it) => {
+      const mine = saved[it.id] || [];
+      const el = h(`<div class="poll" data-pid="${it.id}">
+        <p class="q">${esc(it.q)}${it.multi ? ' <span class="muted">(여러 개 선택)</span>' : ''}</p>
+        <div class="choices">${it.choices.map((c, i) => `<button class="choice ${mine.includes(i) ? 'picked' : ''}" data-i="${i}">${esc(c)}</button>`).join('')}</div>
+        ${it.multi ? '<button class="btn small poll-save">제출</button>' : ''}
+        <div class="dist" hidden></div></div>`);
+      let picked = [...mine];
+      const submit = () => {
+        const all = { ...(localProgress(session).polls || {}), [it.id]: picked };
+        saveProgress(session, { polls: all });
+        saveResponse(session, it.id, { picks: picked, poll: true });
+        el.dataset.done = '1';
+        toast('제출했어요!');
+      };
+      if (mine.length) el.dataset.done = '1';
+      el.querySelectorAll('.choice').forEach((b) => {
+        b.onclick = () => {
+          const i = Number(b.dataset.i);
+          if (it.multi) { picked = picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i]; b.classList.toggle('picked'); }
+          else { picked = [i]; el.querySelectorAll('.choice').forEach((x) => x.classList.toggle('picked', x === b)); submit(); }
+        };
+      });
+      const sb = el.querySelector('.poll-save');
+      if (sb) sb.onclick = () => { if (!picked.length) { toast('하나 이상 골라 주세요'); return; } submit(); };
+      sec.appendChild(el);
+    });
+    wrap.appendChild(sec);
+  });
+  return wrap;
+}
+
 function learnBlock(session, stage) {
   const cards = (LEARN[session] || []).filter((x) => x.stage === stage);
   if (!cards.length) return null;
@@ -466,6 +505,7 @@ function renderSession(n, sub) {
   </div>`);
   el.dataset.session = n;
   const add = (x, step) => { if (!x) return; x.dataset.step = step; el.appendChild(x); };
+  add(pollBlock(n, 'warm'), 'warm');
   add(learnBlock(n, 'warm'), 'warm');
   add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'), 'warm');
   add(h(`<section class="card learnx"><h2>📘 LearnX 실습</h2><p>${esc(s.learnx)}</p>
@@ -516,6 +556,18 @@ function watchClass(el, n) {
       dist.innerHTML = `<p class="dist-title">📊 우리 반 ${list.length}명 응답${revealed ? ` · 정답률 ${Math.round(right / list.length * 100)}%` : ''}</p>` +
         choices.map((c, i) => `<div class="dist-row ${revealed && i === ans ? 'ok' : ''}"><span class="dl">${esc(c)}</span><span class="db"><i style="width:${counts[i] / max * 100}%"></i></span><b>${counts[i]}</b></div>`).join('');
     });
+    el.querySelectorAll('.poll[data-pid]').forEach((pEl) => {
+      const list = rs.filter((r) => r.key === pEl.dataset.pid && Array.isArray(r.picks));
+      const dist = pEl.querySelector('.dist');
+      if (!present && !pEl.dataset.done) { dist.hidden = true; return; }
+      dist.hidden = false;
+      if (!list.length) { dist.innerHTML = '<p class="muted">아직 응답이 없어요</p>'; return; }
+      const choices = [...pEl.querySelectorAll('.choice')].map((b) => b.textContent);
+      const counts = choices.map((_, i) => list.filter((r) => r.picks.includes(i)).length);
+      const max = Math.max(1, ...counts);
+      dist.innerHTML = `<p class="dist-title">📊 우리 반 ${list.length}명 응답</p>` +
+        choices.map((c, i) => `<div class="dist-row"><span class="dl">${esc(c)}</span><span class="db"><i style="width:${counts[i] / max * 100}%"></i></span><b>${counts[i]}</b></div>`).join('');
+    });
     const wall = el.querySelector('.think-wall');
     if (wall) {
       const th = rs.filter((r) => r.key === 'think' && r.text).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -544,6 +596,7 @@ function thinkBlock(n) {
   const el = h(`<section class="card think"><h2>🤔 생각해 보기</h2><p class="q">${esc(s.think)}</p>
     <textarea rows="3" placeholder="내 생각을 한두 줄로 써 보세요">${esc(pr.think || '')}</textarea>
     <button class="btn small">저장</button>
+    ${s.watch ? `<a class="watch-link" href="${esc(s.watch.url)}" target="_blank" rel="noopener">🎬 <span><b>${esc(s.watch.title)}</b><small>${esc(s.watch.note || '')}</small></span></a>` : ''}
     <h3 class="wall-title">💬 우리 반 생각 <span class="muted wall-count"></span></h3>
     <div class="think-wall"><p class="muted">아직 아무도 안 썼어요. 첫 번째로 써 보세요!</p></div></section>`);
   if (present) { el.querySelector('textarea').hidden = true; el.querySelector('button').hidden = true; }

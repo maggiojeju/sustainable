@@ -197,3 +197,9 @@ body.present .dist-row .db { height: 24px; }
 .card.debug { border: 2px dashed #ef8a3c; }
 .card.debug h2 { color: #c2410c; }
 .expected summary { cursor: pointer; font-weight: 700; margin: 6px 0; }
+.choice.picked { background: #ede9ff; border-color: #8b7cf6; font-weight: 700; }
+.poll + .poll { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; }
+.poll .choices { flex-wrap: wrap; }
+.watch-link { display: flex; gap: 12px; align-items: center; margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px; background: #fff1f1; color: inherit; text-decoration: none; border: 1px solid #ffc9c9; font-size: 1.4rem; }
+.watch-link span { display: flex; flex-direction: column; font-size: 1rem; }
+.watch-link small { color: #a33; }
