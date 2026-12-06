@@ -1,5 +1,5 @@
-import * as db from './db.js?v=32';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=32';
+import * as db from './db.js?v=33';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=33';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -116,10 +116,11 @@ async function render() {
   el.querySelector('.r-lock').onclick = () => setOpen(viewIdx, '지금 화면 뒤 단계를 잠갔어요.');
   el.querySelector('.r-unlock').onclick = () => setOpen(openIdx + 1, '다음 단계를 열었어요. 학생 화면은 그대로예요.');
   el.querySelector('.r-reset').onclick = () => {
-    if (!confirm('학생 화면을 1차시 첫 화면으로 되돌리고 나머지를 모두 잠글까요? (학생들이 푼 기록은 지워지지 않아요)')) return;
+    if (!confirm('학생 화면을 1차시 첫 화면으로 되돌리고 나머지를 모두 잠글까요?\n발표 화면과 선생님 미리보기에서 써 본 코드·퀴즈 기록도 지워져요. (학생들이 푼 기록은 지워지지 않아요)')) return;
     viewIdx = 0; openIdx = 0;
     const [n0, k0] = order[0];
-    save({ viewSession: n0, viewStep: k0, viewAt: Date.now(), currentSession: n0, currentStep: k0, currentDay: 1 }, '처음으로 되돌리고 나머지를 잠갔어요.');
+    // resetAt: 발표 화면·교사 미리보기 브라우저가 이 값을 보고 연습한 기록을 지움
+    save({ viewSession: n0, viewStep: k0, viewAt: Date.now(), currentSession: n0, currentStep: k0, currentDay: 1, resetAt: Date.now() }, '처음으로 되돌리고 나머지를 잠갔어요. 발표 화면·미리보기 연습 기록도 지웠어요.');
   };
   // 다른 탭(학생 화면 미리보기)에서 옮긴 것도 리모컨에 반영
   db.watchDoc('config', 'app', (c) => {
