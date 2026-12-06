@@ -1,7 +1,7 @@
-import * as db from './db.js?v=24';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=24';
-import { createRunner } from './runner.js?v=24';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=24';
+import * as db from './db.js?v=25';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=25';
+import { createRunner } from './runner.js?v=25';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=25';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -250,7 +250,7 @@ function debugBlock(n) {
   const prog = localProgress(n);
   const wrap = h(`<section class="card debug">
     <h2>🐞 버그 잡기: ${esc(d.title)}</h2>
-    <p class="story">AI가 짜 준 코드인데 뭔가 이상하다! 버그 <b>${d.bugs}개</b>를 찾아서 <b>기대 결과</b>처럼 나오게 고쳐라.</p>
+    <p class="story">AI가 짜 준 코드인데 뭔가 이상하다! 버그 <b>${d.bugs}개</b>를 찾아서 <b>기대 결과</b>처럼 나오게 고치기</p>
     <details class="expected" open><summary>🎯 기대 결과</summary><pre class="code-view">${esc(d.expected)}</pre></details>
     <div class="runner-host"></div>
     <div class="mission-status ${prog.debugDone ? 'ok' : ''}">${prog.debugDone ? '✅ 버그 전부 잡았다!' : '⬜ ▶ 실행해서 무엇이 이상한지 먼저 확인해 보세요'}</div>
