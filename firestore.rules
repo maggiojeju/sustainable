@@ -30,6 +30,7 @@ service cloud.firestore {
     match /students/{uid} {
       allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
       allow write: if signedIn() && request.auth.uid == uid && small('nick', 20);
+      allow delete: if isTeacher();
     }
 
     // 차시별 진행 상황: 문서 이름 = 학생uid_차시
