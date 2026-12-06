@@ -1,5 +1,5 @@
 import * as db from './db.js?v=27';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=27';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=27';
 import { createRunner } from './runner.js?v=27';
 import { parseCard, drawCard, downloadCanvas } from './cards.js?v=27';
 
@@ -346,6 +346,74 @@ function missionBlock(session) {
   return wrap;
 }
 
+// ---------- 도전 미션 (시간이 남을 때) ----------
+function challengeBlock(session) {
+  const list = CHALLENGES[session];
+  if (!list || !list.length) return null;
+  const doneMap = () => localProgress(session).challenges || {};
+  const wrap = h(`<section class="card mission challenge">
+    <h2>🏆 도전 미션 <small class="muted">시간이 남으면 골라서 풀어 보세요!</small></h2>
+    <div class="row ch-tabs">${list.map((c, i) => `<button class="btn ch-tab" data-i="${i}">${c.icon} ${esc(c.title)}<span class="ch-done">${doneMap()[c.id] ? ' ✅' : ''}</span></button>`).join('')}</div>
+    <p class="story ch-story"></p>
+    <div class="todo"><b>📝 할 일</b><ol class="ch-todo"></ol><p class="muted">코드에서 <mark class="hl-blank">___</mark> 빈칸이 내가 채울 곳이에요.</p></div>
+    <div class="runner-host"></div>
+    <div class="mission-status"></div>
+    <div class="row">
+      <button class="btn hint-btn">💡 힌트 보기</button>
+      <button class="btn ghost reset-btn">처음 코드로</button>
+    </div>
+    <ol class="hints" hidden></ol>
+  </section>`);
+  let cur = 0, hintShown = 0;
+  const key = (i) => `draft:${session}:ch:${list[i].id}`;
+  const status = wrap.querySelector('.mission-status');
+  const hintsEl = wrap.querySelector('.hints');
+  const hintBtn = wrap.querySelector('.hint-btn');
+  const runner = createRunner(wrap.querySelector('.runner-host'), {
+    code: localStorage.getItem(key(0)) || list[0].starter,
+    height: 420,
+    onOutput: (out, code, isErr) => {
+      const c = list[cur];
+      const done = !isErr && checkMission(c.check, out, code);
+      localStorage.setItem(key(cur), code);
+      if (done) {
+        status.className = 'mission-status ok'; status.textContent = '✅ 도전 성공! 다른 도전도 해 볼까요?';
+        if (!doneMap()[c.id]) {
+          saveProgress(session, { challenges: { ...doneMap(), [c.id]: true } });
+          wrap.querySelector(`.ch-tab[data-i="${cur}"] .ch-done`).textContent = ' ✅';
+        }
+      } else if (!doneMap()[c.id]) {
+        status.className = 'mission-status';
+        status.textContent = isErr ? '⬜ 오류를 고쳐 보세요' : `⬜ 조금만 더! ${missionProblems(c.check, out, code)[0] || '힌트를 참고하세요'}`;
+      }
+    },
+  });
+  const show = (i) => {
+    if (runner.code.trim()) localStorage.setItem(key(cur), runner.code);
+    cur = i; hintShown = 0;
+    const c = list[i];
+    wrap.querySelectorAll('.ch-tab').forEach((b) => b.classList.toggle('accent', Number(b.dataset.i) === i));
+    wrap.querySelector('.ch-story').textContent = `${c.icon} ${c.story}`;
+    wrap.querySelector('.ch-todo').innerHTML = c.todo.map((t) => `<li>${esc(t)}</li>`).join('');
+    hintsEl.innerHTML = ''; hintsEl.hidden = true; hintBtn.disabled = false;
+    const ok = !!doneMap()[c.id];
+    status.className = `mission-status ${ok ? 'ok' : ''}`;
+    status.textContent = ok ? '✅ 도전 성공!' : '⬜ 빈칸을 채우고 ▶ 실행해 보세요';
+    runner.code = localStorage.getItem(key(i)) || c.starter;
+  };
+  wrap.querySelectorAll('.ch-tab').forEach((b) => { b.onclick = () => show(Number(b.dataset.i)); });
+  wrap.querySelector('.code').addEventListener('input', () => localStorage.setItem(key(cur), runner.code));
+  hintBtn.onclick = () => {
+    const hs = list[cur].hints;
+    hintsEl.hidden = false;
+    if (hintShown < hs.length) { hintsEl.appendChild(h(`<li>${esc(hs[hintShown])}</li>`)); hintShown += 1; }
+    if (hintShown >= hs.length) hintBtn.disabled = true;
+  };
+  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('이 도전의 처음 코드로 되돌릴까요?')) { runner.code = list[cur].starter; localStorage.removeItem(key(cur)); } };
+  show(0);
+  return wrap;
+}
+
 async function openCardModal(session, output) {
   const p = await ensureProfile();
   const data = parseCard(output);
@@ -520,6 +588,7 @@ function renderSession(n, sub) {
   add(learnBlock(n, 'mission'), 'mission');
   add(missionBlock(n), 'mission');
   if (s.mission) add(h(`<section class="card class-cards"><h2>🃏 친구들이 만든 카드</h2><div class="cards grid"><p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기] → [갤러리에 올리기]를 눌러 보세요.</p></div></section>`), 'mission');
+  add(challengeBlock(n), 'mission');
   if (s.planning) add(planningBlock(n), 'mission');
   add(thinkBlock(n), 'think');
   if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`), 'think');

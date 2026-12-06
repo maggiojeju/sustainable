@@ -497,6 +497,184 @@ print(f"RESULT|{name}|{rank}랭크 · {turn}턴|남은 HP {my_hp}")`,
 };
 
 // 정답 없는 투표 (아이스브레이킹). 결과는 반 전체 막대그래프로 보여 줌
+// 시간이 남을 때 푸는 도전 미션 (12-06 추가, 사용자 요청: 프로젝트와 무관해도 기초 문법 대표 예제 + 시각화)
+// 해당 차시까지 배운 것만 쓰도록: 5차시 = 출력·변수·연산·입력·자료형 변환·관계/논리 연산 (반복문·조건문 없음)
+export const CHALLENGES = {
+  5: [
+    { id: 'square', icon: '🐢', title: '거북이 정사각형 + 넓이 계산기',
+      story: '입력한 길이만큼 거북이가 정사각형을 그리고, 넓이와 둘레를 계산해요.',
+      todo: ['area = ___ 에 넓이 식을 써요. (한 변 × 한 변)', 'around = ___ 에 둘레 식을 써요. (한 변 × 4)', '▶ 실행하고 50~300 사이 숫자를 넣어 보세요. 그림 크기가 바뀌어요!'],
+      starter: `import turtle
+t = turtle.Turtle()
+t.speed(5)
+side = int(input("정사각형 한 변 길이 (50~300): "))
+area = ___            # ✏️ 넓이 = 한 변 × 한 변
+around = ___          # ✏️ 둘레 = 한 변 × 4
+
+t.penup()
+t.goto(-side / 2, -side / 2)
+t.pendown()
+t.pensize(3)
+t.color("seagreen", "honeydew")
+t.begin_fill()
+t.forward(side)
+t.left(90)
+t.forward(side)
+t.left(90)
+t.forward(side)
+t.left(90)
+t.forward(side)
+t.left(90)
+t.end_fill()
+t.penup()
+t.goto(0, -side / 2 - 30)
+t.write(f"넓이 {area}  둘레 {around}", align="center", font=("Arial", 14, "bold"))
+t.hideturtle()
+print(f"한 변 {side} → 넓이 {area}, 둘레 {around}")
+print("💡 forward와 left 두 줄이 4번 반복되죠? 6차시 for문을 배우면 2줄로 줄일 수 있어요!")`,
+      check: { code: ['side\\s*\\*\\s*side|side\\s*\\*\\*\\s*2', 'side\\s*\\*\\s*4|4\\s*\\*\\s*side'], codeNot: ['___'], out: ['넓이 \\d+'] },
+      hints: ['area = side * side (또는 side ** 2)', 'around = side * 4', '정사각형 색은 t.color("선 색", "채우기 색")에서 바꿀 수 있어요.'] },
+    { id: 'thermo', icon: '🌡️', title: '섭씨 → 화씨 온도계',
+      story: '미국 날씨 앱은 화씨(°F)를 써요. 섭씨를 넣으면 화씨로 바꾸고, 온도계 기둥이 올라가요.',
+      todo: ['f = ___ 에 화씨 변환 식을 써요. (섭씨 × 9 / 5 + 32)', '{c ___ 30} 에 "30도 이상"을 뜻하는 연산자를 넣어요.', '{c ___ 0} 에 "0도 미만"을 뜻하는 연산자를 넣어요.'],
+      starter: `import turtle
+t = turtle.Turtle()
+t.speed(0)
+t.hideturtle()
+c = float(input("기온은 섭씨 몇 도? (-10~40): "))
+f = ___                       # ✏️ 화씨 = 섭씨 × 9 / 5 + 32
+print(f"섭씨 {c}도 = 화씨 {f}도")
+print(f"30도 이상 폭염인가? {c ___ 30}")      # ✏️ 이상
+print(f"0도 미만 영하인가? {c ___ 0}")        # ✏️ 미만
+
+height = (c + 10) * 5         # 빨간 기둥 높이 (-10도면 0)
+# 유리관
+t.penup()
+t.goto(-20, -130)
+t.pendown()
+t.pensize(3)
+t.color("gray")
+t.forward(40)
+t.left(90)
+t.forward(260)
+t.left(90)
+t.forward(40)
+t.left(90)
+t.forward(260)
+t.left(90)
+# 빨간 기둥
+t.penup()
+t.goto(-12, -130)
+t.color("red", "red")
+t.begin_fill()
+t.forward(24)
+t.left(90)
+t.forward(height)
+t.left(90)
+t.forward(24)
+t.left(90)
+t.forward(height)
+t.left(90)
+t.end_fill()
+t.goto(0, -150)
+t.dot(60, "red")
+# 눈금 글자
+t.color("black")
+t.goto(40, -135)
+t.write("-10°C", font=("Arial", 10, "normal"))
+t.goto(40, 115)
+t.write("40°C", font=("Arial", 10, "normal"))
+t.goto(-40, -130 + height)
+t.write(f"{c}°C = {f}°F", align="right", font=("Arial", 14, "bold"))`,
+      check: { code: ['c\\s*\\*\\s*9\\s*/\\s*5\\s*\\+\\s*32|9\\s*/\\s*5\\s*\\*\\s*c\\s*\\+\\s*32|c\\s*\\*\\s*1\\.8\\s*\\+\\s*32|\\(\\s*c\\s*\\*\\s*9\\s*/\\s*5\\s*\\)\\s*\\+\\s*32', 'c\\s*>=\\s*30', 'c\\s*<\\s*0'], codeNot: ['___'], out: ['화씨 -?[\\d.]+도', 'True|False'] },
+      hints: ['f = c * 9 / 5 + 32', '이상은 그 수를 포함하니까 >= , 미만은 포함하지 않으니까 <', '섭씨 100도(물이 끓는 온도)는 화씨 212도! 기둥은 넘치지만 계산은 맞아요.'] },
+    { id: 'clock', icon: '⏰', title: '초를 넣으면 시계가 돌아가요',
+      story: '하루가 시작되고 몇 초가 지났는지 넣으면, 몫(//)과 나머지(%)로 시·분·초를 구해서 시곗바늘을 그려요.',
+      todo: ['minute = ___ 에 분을 구하는 식을 써요. (3600으로 나눈 나머지를 60으로 나눈 몫)', 'second = ___ 에 초를 구하는 식을 써요. (60으로 나눈 나머지)', '45000, 3661, 86399 를 넣어 보세요. 시곗바늘이 맞게 가리키나요?'],
+      starter: `import turtle
+t = turtle.Turtle()
+t.speed(0)
+t.hideturtle()
+sec = int(input("0시부터 몇 초가 지났을까? (예: 45000): "))
+hour = sec // 3600
+minute = ___               # ✏️ 3600으로 나눈 나머지를, 다시 60으로 나눈 몫
+second = ___               # ✏️ 60으로 나눈 나머지
+print(f"{sec}초 = {hour}시간 {minute}분 {second}초")
+
+# 시계판
+t.penup()
+t.goto(0, -150)
+t.pendown()
+t.pensize(4)
+t.color("black", "white")
+t.begin_fill()
+t.circle(150)
+t.end_fill()
+t.penup()
+t.goto(0, 115)
+t.write("12", align="center", font=("Arial", 16, "bold"))
+t.goto(130, -8)
+t.write("3", align="center", font=("Arial", 16, "bold"))
+t.goto(0, -140)
+t.write("6", align="center", font=("Arial", 16, "bold"))
+t.goto(-130, -8)
+t.write("9", align="center", font=("Arial", 16, "bold"))
+
+# 바늘 각도 (12시 방향에서 시계 방향으로 몇 도?)
+hour_angle = hour % 12 * 30 + minute * 0.5
+minute_angle = minute * 6
+second_angle = second * 6
+t.goto(0, 0)
+t.pendown()
+t.pensize(9)
+t.color("navy")
+t.setheading(90 - hour_angle)
+t.forward(70)
+t.penup()
+t.goto(0, 0)
+t.pendown()
+t.pensize(5)
+t.color("royalblue")
+t.setheading(90 - minute_angle)
+t.forward(115)
+t.penup()
+t.goto(0, 0)
+t.pendown()
+t.pensize(2)
+t.color("red")
+t.setheading(90 - second_angle)
+t.forward(130)
+t.penup()
+t.goto(0, 0)
+t.dot(14, "black")
+t.goto(0, 165)
+t.write(f"{hour}:{minute}:{second}", align="center", font=("Arial", 18, "bold"))`,
+      check: { code: ['sec\\s*%\\s*3600\\s*//\\s*60|\\(\\s*sec\\s*%\\s*3600\\s*\\)\\s*//\\s*60|sec\\s*//\\s*60\\s*%\\s*60|\\(\\s*sec\\s*//\\s*60\\s*\\)\\s*%\\s*60', 'sec\\s*%\\s*60'], codeNot: ['___'], out: ['\\d+시간 \\d+분 \\d+초'] },
+      hints: ['minute = sec % 3600 // 60', 'second = sec % 60', '45000초는 12시간 30분 0초예요. 시곗바늘이 12시 반을 가리키면 성공!'] },
+    { id: 'leap', icon: '📅', title: '윤년 판별기',
+      story: '2월이 29일까지 있는 해가 윤년! 규칙: 4로 나누어떨어지고 100으로는 안 나누어떨어지면 윤년. 단, 400으로 나누어떨어지면 무조건 윤년.',
+      todo: ['rule3 = ___ 에 "400으로 나누어떨어진다"를 써요.', 'leap = (rule1 ___ rule2) ___ rule3 에 and, or를 알맞게 넣어요.', '2024, 1900, 2000, 2026 을 넣어 보세요. 순서대로 True, False, True, False 가 나오면 성공!'],
+      starter: `year = int(input("연도를 입력하세요 (예: 2028): "))
+rule1 = year % 4 == 0          # 4로 나누어떨어진다
+rule2 = year % 100 != 0        # 100으로는 나누어떨어지지 않는다
+rule3 = ___                    # ✏️ 400으로 나누어떨어진다
+leap = (rule1 ___ rule2) ___ rule3     # ✏️ and? or?
+print(f"{year}년은 윤년인가? {leap}")
+
+days = 28 + leap               # 계산할 때 True는 1, False는 0이에요!
+print(f"{year}년 2월은 {days}일까지")
+print("=== 2월 달력 ===")
+print("■ " * 7)
+print("■ " * 7)
+print("■ " * 7)
+print("■ " * 7)
+print("★ " * (days - 28) + "← 2월 29일 보너스 데이!" * leap)
+print(f"2월 29일생은 생일이 4년에 한 번! {year}년엔 생일 파티 가능? {leap}")`,
+      check: { code: ['year\\s*%\\s*400\\s*==\\s*0', '\\(\\s*rule1\\s+and\\s+rule2\\s*\\)\\s+or\\s+rule3'], codeNot: ['___'], out: ['윤년인가\\? (True|False)'] },
+      hints: ['rule3 = year % 400 == 0', '앞의 두 규칙은 둘 다 맞아야 하니까 and, 400 규칙은 그것만 맞아도 되니까 or', 'leap = (rule1 and rule2) or rule3'] },
+  ],
+};
+
 export const POLLS = {
   2: [{ stage: 'warm', title: '🙋 아이스브레이킹: 나와 프로그래밍 언어', items: [
     { id: 'p_tried', q: '다뤄 본 적 있는 것을 모두 골라 보세요', multi: true,
@@ -566,12 +744,21 @@ export const LEARN = {
     fun: 'input()으로 받은 값은 무엇을 입력하든 str이에요. 그래서 "3" + "2"는 5가 아니라 "32"가 돼요. 계산하려면 int()로 바꿔야 해요.' }],
   5: [{ stage: 'mid', title: '비교하면 True 아니면 False',
     items: [
-      ['⚖️', '> < >= <=', '크다, 작다, 크거나 같다, 작거나 같다'],
+      ['⚖️', '> < >= <=', '초과(크다), 미만(작다), 이상(크거나 같다), 이하(작거나 같다). = 가 붙으면 그 수도 포함!'],
       ['🟰', '==  !=', '같다(= 두 개!), 다르다'],
       ['🔗', 'and', '둘 다 True일 때만 True'],
       ['🔀', 'or', '하나라도 True면 True'],
     ],
-    fun: 'bool()로 바꾸면 0, 빈 문자열 "" 같은 "비어 있는 값"만 False이고 나머지는 전부 True예요. -10도, "사랑"도 True!' }],
+    fun: 'bool()로 바꾸면 0, 빈 문자열 "" 같은 "비어 있는 값"만 False이고 나머지는 전부 True예요. -10도, "사랑"도 True!' },
+  { stage: 'mid', title: '자료형은 왜 나눌까?',
+    intro: '컴퓨터 메모리에는 모든 값이 결국 0과 1로 저장돼요. 그래서 이 0과 1이 숫자인지, 글자인지, 참·거짓인지 "꼬리표"를 붙여 둬야 제대로 쓸 수 있어요. 그 꼬리표가 바로 자료형이에요.',
+    items: [
+      ['🧮', '할 수 있는 일이 달라요', '숫자는 더하고 나누고, 글자는 이어 붙이고, True/False는 맞다·아니다를 판단해요. 3 + 3 은 6, "3" + "3" 은 "33"!'],
+      ['🚫', '말이 안 되는 계산을 막아요', '"홍길동" / 2 는 뜻이 없죠? 파이썬이 자료형을 보고 오류로 알려 줘서 실수를 일찍 찾을 수 있어요.'],
+      ['💾', '저장하는 방법이 달라요', '정수는 정확하게, 실수는 소수점까지 비슷한 값으로, 글자는 한 글자씩 번호로 저장해요. 그래서 0.1 + 0.2 가 0.30000000000000004 가 되기도 해요.'],
+      ['🛰️', '잘못 섞으면 큰일 나요', '1996년 아리안 5 로켓은 큰 실수 값을 작은 정수 칸에 억지로 넣다가 오류가 나서 폭발했어요.'],
+    ],
+    fun: 'input()이 늘 str을 주는 것도 같은 이유예요. 그 값을 숫자로 쓸지 글자로 쓸지는 int()·float()로 우리가 정해요.' }],
   6: [{ stage: 'mid', title: '두 가지 반복문',
     items: [
       ['🔁', 'for', '횟수가 정해져 있을 때. for i in range(5): → i가 0, 1, 2, 3, 4로 5번'],
