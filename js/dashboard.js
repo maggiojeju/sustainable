@@ -1,5 +1,5 @@
-import * as db from './db.js?v=6';
-import { SESSIONS } from './content.js?v=6';
+import * as db from './db.js?v=7';
+import { SESSIONS } from './content.js?v=7';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };

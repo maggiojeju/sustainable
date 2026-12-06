@@ -1,13 +1,15 @@
-import * as db from './db.js?v=6';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel, stepPos, dayOfSession } from './content.js?v=6';
-import { createRunner } from './runner.js?v=6';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=6';
+import * as db from './db.js?v=7';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=7';
+import { createRunner } from './runner.js?v=7';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=7';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
 let config = {};
 let stopWatchers = [];
 let preview = false; // 교사 계정으로 로그인한 브라우저는 잠금 없이 미리 보기
+const present = document.body.classList.contains('present'); // 발표 화면(프로젝터): 선생님이 보는 단계만 크게
+let canControl = false;
 
 // ---------- 강사 진행에 맞춘 잠금 ----------
 function curSession() { return Number(config.currentSession) || 1; }
@@ -16,9 +18,9 @@ function curStepIndex(n) {
   const i = steps.indexOf(config.currentStep);
   return i < 0 ? 0 : i;
 }
-function sessionOpen(n) { return preview || n <= curSession(); }
+function sessionOpen(n) { return preview || present || n <= curSession(); }
 function stepOpen(n, key) {
-  if (preview || n < curSession()) return true;
+  if (preview || present || n < curSession()) return true;
   if (n > curSession()) return false;
   return stepsOf(n).indexOf(key) <= curStepIndex(n);
 }
@@ -277,7 +279,7 @@ function renderOrientation(step) {
   while (i > 0 && !stepOpen(1, ORIENTATION_STEPS[i].key)) i -= 1; // 선생님이 아직 열지 않은 화면이면 열린 곳까지
   const cur = ORIENTATION_STEPS[i];
   const next = ORIENTATION_STEPS[i + 1];
-  if (preview) sendView(1, cur.key);
+  if (preview && !present) sendView(1, cur.key);
   const el = h(`<div class="orient" data-orient="1">
     <nav class="steps">${ORIENTATION_STEPS.map((s, j) => stepOpen(1, s.key)
       ? `<a href="#/s/1/${s.key}" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}">${j + 1}. ${s.label}</a>`
@@ -353,6 +355,7 @@ function renderOrientation(step) {
       <div class="row center">${sessionOpen(2) ? '<a class="btn big" href="#/s/2">2차시로 가기 →</a>' : '<span class="muted">🔒 선생님이 2차시를 열면 시작해요</span>'}<a class="btn ghost big" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX ↗</a></div></section>`));
   }
   app.replaceChildren(el);
+  if (present) markPresent();
 }
 
 // ---------- 화면: 차시 ----------
@@ -386,7 +389,8 @@ function renderSession(n, sub) {
   app.replaceChildren(el);
   window.scrollTo(0, 0);
   if (pendingScroll && pendingScroll.n === n) { const k = pendingScroll.k; pendingScroll = null; setTimeout(() => scrollToStep(k), 50); }
-  if (preview) watchTeacherScroll(el, n);
+  if (preview && !present) watchTeacherScroll(el, n);
+  if (present) markPresent();
 }
 
 function thinkBlock(n) {
@@ -545,24 +549,73 @@ function route() {
 // ---------- 선생님 화면 따라가기 ----------
 let pendingScroll = null;
 function scrollToStep(k) {
+  if (present) { window.scrollTo(0, 0); return; }
   const sec = app.querySelector(`[data-step="${k}"]`);
   if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 // 선생님이 보고 있는 화면(viewSession·viewStep)으로 학생 화면을 옮기기
 function followView() {
-  if (preview || !config.viewSession) return;
+  if ((preview && !present) || !config.viewSession) return;
   const n = Number(config.viewSession), k = config.viewStep;
   const target = n === 1 ? `#/s/1/${k || 'title'}` : `#/s/${n}`;
   if (location.hash !== target) {
     if (n !== 1) pendingScroll = { n, k };
     location.hash = target;
-  } else if (n !== 1 && app.querySelector(`[data-session="${n}"]`)) { applyLocks(); scrollToStep(k); }
+  } else if (n !== 1 && app.querySelector(`[data-session="${n}"]`)) { applyLocks(); if (present) markPresent(); scrollToStep(k); }
   else { if (n !== 1) pendingScroll = { n, k }; route(); }
 }
 
 // 교사 미리보기에서 화면을 옮기면 학생 화면도 같이 옮기기
 const SYNC_KEY = 'teacherSync';
-function syncOn() { return preview && localStorage.getItem(SYNC_KEY) !== 'off'; }
+function syncOn() { return preview && !present && localStorage.getItem(SYNC_KEY) !== 'off'; }
+
+// ---------- 발표 화면 ----------
+function viewPos() {
+  const n = Number(config.viewSession || config.currentSession) || 1;
+  const k = config.viewSession ? config.viewStep : (config.currentStep || stepsOf(n)[0]);
+  return [n, k];
+}
+function markPresent() {
+  const [n, k] = viewPos();
+  const secs = [...app.querySelectorAll('[data-step]')];
+  const key = secs.some((x) => x.dataset.step === k) ? k : (secs[0] && secs[0].dataset.step);
+  secs.forEach((x) => x.classList.toggle('pv-on', x.dataset.step === key));
+  const lab = document.querySelector('.present-bar .pb-label');
+  if (lab) lab.textContent = `${n}차시 ${SESSIONS[n]?.title || ''} · ${stepLabel(n, k)}`;
+  window.scrollTo(0, 0);
+}
+async function presentMove(d) {
+  if (!canControl) return;
+  const order = allSteps();
+  const [n, k] = viewPos();
+  const i = Math.max(0, Math.min(order.length - 1, stepPos(n, k) + d));
+  const [n2, k2] = order[i];
+  const patch = { viewSession: n2, viewStep: k2, viewAt: Date.now() };
+  const cur = stepPos(config.currentSession || 1, config.currentStep || stepsOf(Number(config.currentSession) || 1)[0]);
+  if (i > cur) Object.assign(patch, { currentSession: n2, currentStep: k2, currentDay: dayOfSession(n2) });
+  Object.assign(config, patch); // 빠르게 여러 번 눌러도 바로 반영
+  followView();
+  try { await db.setDoc('config', 'app', patch); } catch (e) { toast('넘기기 실패: ' + e.message); }
+}
+function setupPresent() {
+  const bar = h(`<div class="present-bar">
+    ${canControl ? '<button class="btn ghost pb-prev" title="← 키">◀</button>' : ''}
+    <span class="pb-label"></span>
+    ${canControl ? '<button class="btn pb-next" title="→ 또는 스페이스">▶</button>' : '<span class="muted">선생님 화면을 따라가요</span>'}
+    <button class="btn ghost pb-full" title="F 키">⛶ 전체 화면</button></div>`);
+  document.body.appendChild(bar);
+  bar.querySelector('.pb-full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+  if (canControl) {
+    bar.querySelector('.pb-prev').onclick = () => presentMove(-1);
+    bar.querySelector('.pb-next').onclick = () => presentMove(1);
+  }
+  document.addEventListener('keydown', (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); presentMove(1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); presentMove(-1); }
+    else if (e.key === 'f' || e.key === 'F') bar.querySelector('.pb-full').click();
+  });
+}
 let lastSent = '';
 let sendTimer = null;
 function sendView(n, k) {
@@ -593,7 +646,7 @@ function watchTeacherScroll(el, n) {
 
 // 선생님이 차시·단계를 넘기면 학생 화면이 따라가기
 function onPaceChange(prevSession, prevStep) {
-  if (preview) return;
+  if (preview || present) return;
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const view = parts[0] || 'home';
   const viewing = view === 's' ? Number(parts[1]) : null;
@@ -621,7 +674,9 @@ function onPaceChange(prevSession, prevStep) {
 async function start() {
   app.innerHTML = '<p class="muted">불러오는 중…</p>';
   const u = await db.init();
-  preview = !!(u && !u.isAnonymous) && !new URLSearchParams(location.search).has('student');
+  canControl = !!(u && !u.isAnonymous) || db.offline;
+  preview = !present && !!(u && !u.isAnonymous) && !new URLSearchParams(location.search).has('student');
+  if (present) setupPresent();
   renderTopbar();
   db.watchDoc('config', 'app', (c) => {
     const first = !config.__loaded;
@@ -631,8 +686,8 @@ async function start() {
     config = { ...(c || {}), __loaded: true };
     bannerEl.hidden = !config.banner;
     bannerEl.textContent = config.banner || '';
-    if (first) { if (!preview && config.viewSession && Date.now() - (config.viewAt || 0) < 3 * 3600 * 1000) followView(); else route(); return; }
-    if (config.viewAt && config.viewAt !== prevViewAt && !preview) { followView(); return; }
+    if (first) { if ((!preview || present) && config.viewSession && (present || Date.now() - (config.viewAt || 0) < 3 * 3600 * 1000)) followView(); else route(); return; }
+    if (config.viewAt && config.viewAt !== prevViewAt && (!preview || present)) { followView(); return; }
     onPaceChange(prevSession, prevStep);
   });
   window.addEventListener('hashchange', route);
