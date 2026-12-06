@@ -1,5 +1,5 @@
-import * as db from './db.js?v=39';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=39';
+import * as db from './db.js?v=40';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=40';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -34,6 +34,7 @@ async function render() {
       <div class="remote-now"></div>
       <div class="row"><button class="btn ghost r-prev">◀ 이전 단계</button><button class="btn big r-next">다음 ▶</button></div>
       <div class="row"><button class="btn ghost r-lock">🔒 이 단계 뒤 잠그기</button><button class="btn ghost r-unlock">🔓 다음 단계 미리 열기</button><button class="btn ghost r-reset">⏮ 처음으로 (모두 잠그기)</button></div>
+      <div class="row"><button class="btn danger r-wipe">🧹 학생 기록 모두 지우기</button><span class="muted small">수업 전에 테스트로 남긴 답·투표·카드·게임·학생 별명을 지워요. 진행 상태와 학생 코드·계정은 남아요.</span></div>
       <div class="remote-steps"></div><p class="note r-note"></p></section>
 
     <section class="card"><h2>🕹️ 수업 진행</h2>
@@ -121,6 +122,29 @@ async function render() {
     const [n0, k0] = order[0];
     // resetAt: 발표 화면·교사 미리보기 브라우저가 이 값을 보고 연습한 기록을 지움
     save({ viewSession: n0, viewStep: k0, viewAt: Date.now(), currentSession: n0, currentStep: k0, currentDay: 1, resetAt: Date.now() }, '처음으로 되돌리고 나머지를 잠갔어요. 발표 화면·미리보기 연습 기록도 지웠어요.');
+  };
+  // 수업 전에 테스트 기록을 지움 (config·surveyCodes·accounts는 남김)
+  el.querySelector('.r-wipe').onclick = async () => {
+    if (!confirm('학생들이 남긴 기록을 모두 지울까요?\n퀴즈 답, 생각 공유, 투표, 미션·도전, 카드, 게임, 별점, 조사, 학생 번호·별명이 지워지고 되돌릴 수 없어요.\n(진행 상태, 학생 코드·계정은 남아요)')) return;
+    if (prompt('정말 지우려면 "지우기"라고 입력하세요.') !== '지우기') { say(rNote, '지우지 않았어요.', false); return; }
+    const btn = el.querySelector('.r-wipe'); btn.disabled = true;
+    const cols = ['progress', 'responses', 'votes', 'cards', 'games', 'ratings', 'rumors', 'facts', 'students'];
+    let done = 0; const failed = [];
+    for (const c of cols) {
+      say(rNote, `${c} 지우는 중… (지금까지 ${done}개)`);
+      try {
+        const docs = await db.listDocs(c);
+        for (let i = 0; i < docs.length; i += 20) {
+          await Promise.all(docs.slice(i, i + 20).map((d) => db.deleteDoc(c, d.id)));
+          done += Math.min(20, docs.length - i);
+        }
+      } catch (err) { failed.push(c); console.warn(c, err); }
+    }
+    // wipeAt: 학생·발표 화면 브라우저에 남은 임시 기록과 번호·별명도 지우게 함
+    try { await db.setDoc('config', 'app', { wipeAt: Date.now(), resetAt: Date.now() }); } catch (err) { failed.push('config'); }
+    btn.disabled = false;
+    if (failed.length) say(rNote, `${done}개를 지웠지만 ${failed.join(', ')}은(는) 권한이 없어 못 지웠어요. Firestore 규칙을 최신으로 다시 게시해 주세요.`, false);
+    else say(rNote, `학생 기록 ${done}개를 모두 지웠어요. 열려 있던 학생 화면도 번호부터 다시 입력하게 돼요.`);
   };
   // 다른 탭(학생 화면 미리보기)에서 옮긴 것도 리모컨에 반영
   db.watchDoc('config', 'app', (c) => {

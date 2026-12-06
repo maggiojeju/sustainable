@@ -1,7 +1,7 @@
-import * as db from './db.js?v=39';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=39';
-import { createRunner } from './runner.js?v=39';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=39';
+import * as db from './db.js?v=40';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=40';
+import { createRunner } from './runner.js?v=40';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=40';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1119,6 +1119,17 @@ function onPaceChange(prevSession, prevStep) {
 }
 
 // 교사 화면 '처음으로'를 누르면(config.resetAt) 발표 화면·교사 미리보기에서 연습한 기록을 지움. 학생 기록은 그대로
+// 선생님이 '학생 기록 모두 지우기'를 누르면 이 브라우저의 임시 기록·번호·별명도 지움
+function applyTeacherWipe() {
+  if (!config.wipeAt) return false;
+  const seen = Number(localStorage.getItem('wipeSeen') || 0);
+  localStorage.setItem('wipeSeen', String(config.wipeAt));
+  if (seen >= config.wipeAt) return false;
+  const had = Object.keys(localStorage).filter((k) => /^(draft|progress|dbg):|^profile$/.test(k));
+  had.forEach((k) => localStorage.removeItem(k));
+  return had.length > 0;
+}
+
 async function applyTeacherReset() {
   if (!(present || preview) || !config.resetAt) return false;
   if (Number(localStorage.getItem('resetSeen') || 0) >= config.resetAt) return false;
@@ -1154,6 +1165,7 @@ async function start() {
     config = { ...(c || {}), __loaded: true };
     bannerEl.hidden = !config.banner;
     bannerEl.textContent = config.banner || '';
+    if (applyTeacherWipe()) { location.reload(); return; }
     if (await applyTeacherReset()) { toast('선생님이 처음으로 되돌려서 연습 기록을 지웠어요'); if (!first) { followView(); route(); return; } }
     if (first) { if ((!preview || present) && config.viewSession && (present || Date.now() - (config.viewAt || 0) < 3 * 3600 * 1000)) followView(); else route(); return; }
     if (config.viewAt && config.viewAt !== prevViewAt && (!preview || present)) { followView(); return; }
