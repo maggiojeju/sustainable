@@ -1,5 +1,5 @@
 import * as db from './db.js';
-import { DAYS, SESSIONS } from './content.js';
+import { DAYS, SESSIONS, SITE } from './content.js';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -39,7 +39,7 @@ async function render() {
 
     <section class="card"><h2>👋 강사 소개와 링크</h2>
       <form class="stack cfg-info">
-        <label>강사 소개 (1일차 1교시 2번째 화면) <textarea name="teacherIntro" rows="5">${esc(cfg.teacherIntro || '')}</textarea></label>
+        <label>강사 소개 (1일차 1교시 2번째 화면) <textarea name="teacherIntro" rows="5">${esc(cfg.teacherIntro || SITE.teacherIntro)}</textarea></label>
         <label>사전설문 링크 <input name="preSurveyUrl" value="${esc(cfg.preSurveyUrl || 'https://newsac.kosac.re.kr/public/survey')}"></label>
         <label>사후설문 링크 <input name="postSurveyUrl" value="${esc(cfg.postSurveyUrl || '')}" placeholder="9차시에 학생 화면에 나와요"></label>
         <button class="btn">저장</button><p class="note"></p>

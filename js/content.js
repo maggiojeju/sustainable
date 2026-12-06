@@ -6,6 +6,7 @@ export const SITE = {
   shortLink: '숏.한국/인공지능/애월중',
   learnx: 'https://www.learnx.kr/',
   preSurvey: 'https://newsac.kosac.re.kr/public/survey',
+  teacherIntro: '안녕하세요! 이번 수업을 함께할 강사 윤들, 정현주입니다.\n이틀 동안 파이썬으로 쓰레기섬 탈출 게임을 만들어 봐요.',
 };
 
 export const DAYS = [

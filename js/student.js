@@ -250,7 +250,7 @@ function renderOrientation(step) {
   if (cur.key === 'title') {
     body.appendChild(h('<img class="slide" src="assets/title.png" alt="디지털새싹 파이썬 환경 지킴이">'));
   } else if (cur.key === 'teacher') {
-    body.appendChild(h(`<section class="card big-text"><h2>👋 강사 소개</h2><div class="intro">${esc(config.teacherIntro || '선생님 소개가 여기에 나와요. (교사용 화면에서 입력)').replace(/\n/g, '<br>')}</div></section>`));
+    body.appendChild(h(`<section class="card big-text"><h2>👋 강사 소개</h2><div class="intro">${esc(config.teacherIntro || SITE.teacherIntro).replace(/\n/g, '<br>')}</div></section>`));
   } else if (cur.key === 'link') {
     body.appendChild(h(`<section class="card big-text center"><h2>📱 우리 수업 웹앱 주소</h2>
       <p class="huge">${esc(SITE.shortLink)}</p><p>주소창에 그대로 입력하면 이 화면으로 와요. 즐겨찾기 해 두세요!</p></section>`));
