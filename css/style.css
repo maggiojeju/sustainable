@@ -237,3 +237,36 @@ body.present .timeline li { grid-template-columns: 200px 1fr; }
 .present-bar .pb-open { font-size: .85rem; display: flex; align-items: center; gap: 8px; }
 .present-bar .pb-open.ahead { color: #a05a00; font-weight: 600; }
 .btn.warn { background: #ffb347; color: #4a2a00; }
+
+/* ---------- 파이그래머 카드 퀴즈 ---------- */
+.pg-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pg-dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.pg-dot.on { border-color: var(--brand); color: var(--brand-d); }
+.pg-dot.ok { background: #e8f7ee; border-color: var(--good); }
+.pg-dot.no { background: #fdecec; border-color: var(--bad); }
+.pg-dot.on.ok, .pg-dot.on.no { box-shadow: 0 0 0 3px #d9d3ff; }
+.pg-q { font-weight: 800; font-size: 1.15rem; text-align: center; margin: 6px 0 14px; }
+.pg-board { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.pg-head { background: #c38b88; color: #fff; text-align: center; font-weight: 800; border-radius: 10px; padding: 8px; margin-bottom: 10px; }
+.pg-code { background: #c3bfdf; color: #111; border-radius: 18px; margin: 0; padding: 26px 22px; min-height: 210px; display: flex; align-items: center; }
+.pg-code pre { margin: 0; font-family: "D2Coding", "Consolas", monospace; font-size: 1.35rem; line-height: 1.6; white-space: pre-wrap; }
+.pg-blank { display: inline-block; border: 2px solid #c38b88; background: #fff; border-radius: 6px; padding: 0 6px; margin: 0 2px; min-width: 2.2em; text-align: center; }
+.pg-out { background: #d9d9d9; border-radius: 18px; min-height: 210px; display: flex; align-items: center; justify-content: center; }
+.pg-q-mark { font-size: 4rem; font-weight: 900; color: #9a9a9a; }
+.pg-hand { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 22px 0 8px; }
+.pg-card { width: 96px; height: 136px; border: 0; border-radius: 6px; padding: 0; display: flex; flex-direction: column; cursor: pointer; overflow: hidden; font: inherit; box-shadow: 0 3px 8px rgba(0,0,0,.18); transition: transform .12s; }
+.pg-card:hover:not(:disabled) { transform: translateY(-6px); }
+.pg-face { flex: 1; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.55rem; color: #1b2a5a; }
+.pg-foot { height: 30%; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: .8rem; color: rgba(255,255,255,.7); letter-spacing: -2px; }
+.pg-kw .pg-face { background: #00b9f1; } .pg-kw .pg-foot { background: #0085c9; }
+.pg-op .pg-face { background: #f6b35b; color: #3b2410; font-size: 1.9rem; } .pg-op .pg-foot { background: #e98030; }
+.pg-etc .pg-face { background: #7b62ab; color: #fff; font-size: 1.15rem; } .pg-etc .pg-foot { background: #5e4590; }
+.pg-card.static { cursor: default; width: 120px; height: 170px; } .pg-card.static .pg-face { font-size: 1.9rem; }
+.pg-card.pop { animation: pgpop .35s ease-out; }
+@keyframes pgpop { from { transform: scale(.5) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.pg-card:disabled { cursor: default; opacity: .45; }
+.pg-card.right { opacity: 1; outline: 4px solid var(--good); outline-offset: 3px; }
+.pg-card.wrong { opacity: 1; outline: 4px solid var(--bad); outline-offset: 3px; animation: pgshake .3s; }
+@keyframes pgshake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.pygrammar .explain { text-align: center; font-size: 1.05rem; }
+@media (max-width: 640px) { .pg-board { grid-template-columns: 1fr; gap: 12px; } .pg-code, .pg-out { min-height: 140px; } .pg-card { width: 76px; height: 108px; } }

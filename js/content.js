@@ -143,9 +143,9 @@ print(f"CARD|{name}|신입 용사|Lv.2|HP 100|공격력 {power * 2}")`,
   5: {
     title: '나도 이제 진짜 논리왕',
     goal: '관계 연산과 논리 연산',
-    learnx: '관계 연산(> < >= <= == !=) → 논리 연산(and, or) → 관계&논리 → 파이그래머',
+    learnx: '관계 연산(> < >= <= == !=) → 논리 연산(and, or) → 관계&논리 → 웹앱 파이그래머 카드 퀴즈',
     think: '자료형은 왜 나눠야 했을까?',
-    game: '파이그래머',
+    game: null,   // 12-06: 종이 파이그래머 대신 웹앱 '파이그래머 카드 퀴즈'(PYGRAMMAR)
     quizzes: [
       { stage: 'warm', q: '컴퓨터는 결국 모든 것을 무엇으로 저장할까?', choices: ['0과 1', '가와 나', '빨강과 파랑', '낮과 밤'], answer: 0, explain: '0과 1, 거짓과 참! 오늘 배우는 True/False가 컴퓨터 생각의 가장 작은 단위예요.' },
       { stage: 'mid', q: 'print(3 > 3) 의 결과는?', choices: ['True', 'False', '3', '오류'], answer: 1, explain: '3은 3보다 크지 않아요. 같거나 크면 >= 를 써요.' },
@@ -672,6 +672,35 @@ print("★ " * (days - 28) + "← 2월 29일 보너스 데이!" * leap)
 print(f"2월 29일생은 생일이 4년에 한 번! {year}년엔 생일 파티 가능? {leap}")`,
       check: { code: ['year\\s*%\\s*400\\s*==\\s*0', '\\(\\s*rule1\\s+and\\s+rule2\\s*\\)\\s+or\\s+rule3'], codeNot: ['___'], out: ['윤년인가\\? (True|False)'] },
       hints: ['rule3 = year % 400 == 0', '앞의 두 규칙은 둘 다 맞아야 하니까 and, 400 규칙은 그것만 맞아도 되니까 or', 'leap = (rule1 and rule2) or rule3'] },
+  ],
+};
+
+// 파이그래머 카드 퀴즈 (12-06, 사용자 요청: 종이 카드를 펴고 접는 시간이 길어 5차시는 웹앱으로)
+// type 'out': 실행 결과 카드 고르기 / type 'fill': (가)에 들어갈 카드 고르기. answers: 정답 카드(여러 개 가능)
+// 카드 색: kw 키워드(True·False·and·or), op 연산자, etc 기타(ERROR)
+export const PG_CARDS = {
+  True: 'kw', False: 'kw', ERROR: 'etc', and: 'kw', or: 'kw',
+  '>': 'op', '<': 'op', '>=': 'op', '<=': 'op', '==': 'op', '!=': 'op',
+};
+export const PYGRAMMAR = {
+  5: [
+    { type: 'out', code: 'print(71 < 70)', answers: ['False'], explain: '71은 70보다 작지 않아요. 그래서 False!' },
+    { type: 'out', code: 'a = 8\nb = 8\nprint(a == b)', answers: ['True'], explain: '== 는 같은지 비교해요. 8과 8은 같으니까 True!' },
+    { type: 'out', code: 'a = 6\nprint(a <= 6)', answers: ['True'], explain: '<= 는 "작거나 같다(이하)". 6은 6과 같으니까 True!' },
+    { type: 'out', code: 'print(7 != 7)', answers: ['False'], explain: '!= 는 "같지 않다". 7과 7은 같으니까 False!' },
+    { type: 'out', code: 'print(3 = 3)', answers: ['ERROR'], explain: '= 하나는 "저장(대입)"이라서 비교할 수 없어요. 같은지 비교하려면 == !' },
+    { type: 'fill', code: 'x = 12\ny = 8\nprint(x (가) y)', output: 'True', cards: ['>', '<', '>=', '<=', '==', '!='], answers: ['>', '>=', '!='],
+      explain: '12 > 8, 12 >= 8 모두 True! 12 != 8 (같지 않다)도 True라서 정답이에요.' },
+    { type: 'fill', code: 'x = 5\ny = 5\nprint(x (가) y)', output: 'False', cards: ['>', '<', '>=', '<=', '==', '!='], answers: ['>', '<', '!='],
+      explain: '5와 5는 같으니까 > , < , != 는 False. >= , <= , == 는 True예요.' },
+    { type: 'fill', code: 'age = 14\n# "14세 이상"이면 True\nprint(age (가) 14)', output: 'True', cards: ['>', '<', '>=', '<=', '==', '!='], answers: ['>='],
+      explain: '이상은 그 수를 포함하니까 >= ! (> 는 초과라서 14세는 False가 돼요)' },
+    { type: 'out', code: 'print(5 > 3 and 10 < 8)', answers: ['False'], explain: '5 > 3 은 True, 10 < 8 은 False. and는 둘 다 True여야 True라서 False!' },
+    { type: 'out', code: 'a = 15\nb = 8\nprint(a == 13 or b < 9)', answers: ['True'], explain: 'a == 13 은 False, b < 9 는 True. or는 하나만 True여도 True!' },
+    { type: 'out', code: 'a = 10\nprint(a >= 10 and a < 20)', answers: ['True'], explain: '10 >= 10 은 True, 10 < 20 도 True. 둘 다 True라서 True! (10 이상 20 미만)' },
+    { type: 'fill', code: 'a = 3\nb = 7\nprint(a > 5 (가) b > 5)', output: 'True', cards: ['and', 'or'], answers: ['or'],
+      explain: 'a > 5 는 False, b > 5 는 True. 하나만 True인데 결과가 True가 되려면 or!' },
+    { type: 'out', code: 'print("3" == 3)', answers: ['False'], explain: '"3"은 글자(str), 3은 숫자(int). 자료형이 다르면 같지 않아요!' },
   ],
 };
 

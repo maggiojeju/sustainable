@@ -1,7 +1,7 @@
-import * as db from './db.js?v=27';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=27';
-import { createRunner } from './runner.js?v=27';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=27';
+import * as db from './db.js?v=28';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=28';
+import { createRunner } from './runner.js?v=28';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=28';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -346,6 +346,78 @@ function missionBlock(session) {
   return wrap;
 }
 
+// ---------- 파이그래머 카드 퀴즈 ----------
+function pgCard(name, extra = '') {
+  return `<button class="pg-card pg-${PG_CARDS[name] || 'op'} ${extra}" data-card="${esc(name)}"><span class="pg-face">${esc(name)}</span><span class="pg-foot">››››</span></button>`;
+}
+function pygrammarBlock(session) {
+  const list = PYGRAMMAR[session];
+  if (!list || !list.length) return null;
+  const done = () => localProgress(session).quiz || {};
+  const wrap = h(`<section class="card pygrammar">
+    <h2>🃏 파이그래머 카드 퀴즈 <small class="muted">알맞은 카드를 골라 보세요!</small></h2>
+    <div class="pg-dots">${list.map((q, i) => `<button class="pg-dot" data-i="${i}">${i + 1}</button>`).join('')}</div>
+    <div class="pg-stage"></div>
+    <div class="row between"><button class="btn ghost pg-prev">← 이전</button><span class="pg-score muted"></span><button class="btn pg-next">다음 →</button></div>
+  </section>`);
+  let cur = 0;
+  const stage = wrap.querySelector('.pg-stage');
+  const paintDots = () => {
+    const d = done();
+    wrap.querySelectorAll('.pg-dot').forEach((b, i) => {
+      const id = `pg${i}`;
+      b.className = `pg-dot ${i === cur ? 'on' : ''} ${id in d ? (d[id] ? 'ok' : 'no') : ''}`;
+    });
+    const ids = list.map((_, i) => `pg${i}`).filter((id) => id in d);
+    wrap.querySelector('.pg-score').textContent = ids.length ? `맞힌 카드 ${ids.filter((id) => d[id]).length} / ${list.length}` : `${list.length}문제`;
+  };
+  const show = (i) => {
+    cur = Math.max(0, Math.min(list.length - 1, i));
+    const q = list[cur], id = `pg${cur}`;
+    const fill = q.type === 'fill';
+    const hand = fill ? q.cards : ['True', 'False', 'ERROR'];
+    const codeHtml = esc(q.code).replace('(가)', '<span class="pg-blank">(가)</span>');
+    stage.innerHTML = `<p class="pg-q">${cur + 1}. ${fill ? '아래 (가)에 들어갈 카드는 무엇일까요?' : '아래 코드를 실행하면 어떤 결과가 나올까요?'}</p>
+      <div class="pg-board">
+        <div><div class="pg-head">코드</div><div class="pg-code"><pre>${codeHtml}</pre></div></div>
+        <div><div class="pg-head">${fill ? '출력' : '출력'}</div><div class="pg-out">${fill ? pgCard(q.output, 'static') : '<span class="pg-q-mark">?</span>'}</div></div>
+      </div>
+      <div class="pg-hand">${hand.map((c) => pgCard(c)).join('')}</div>
+      <p class="explain" hidden></p>`;
+    const reveal = (picked) => {
+      const right = q.answers.includes(picked);
+      stage.querySelectorAll('.pg-hand .pg-card').forEach((b) => {
+        b.disabled = true;
+        if (q.answers.includes(b.dataset.card)) b.classList.add('right');
+        else if (b.dataset.card === picked) b.classList.add('wrong');
+      });
+      if (!fill) stage.querySelector('.pg-out').innerHTML = pgCard(q.answers[0], 'static pop');
+      else stage.querySelector('.pg-blank').textContent = picked && right ? picked : q.answers[0];
+      const ex = stage.querySelector('.explain');
+      ex.hidden = false;
+      ex.innerHTML = `<b>${picked == null ? '정답은?' : right ? '정답! 🎉' : '아쉬워요!'}</b> ${esc(q.explain)}${q.answers.length > 1 ? ` <span class="muted">(정답 카드: ${esc(q.answers.join(', '))})</span>` : ''}`;
+    };
+    if (id in done()) reveal(done()[id] ? q.answers[0] : null);
+    stage.querySelectorAll('.pg-hand .pg-card').forEach((b) => {
+      b.onclick = () => {
+        const picked = b.dataset.card, right = q.answers.includes(picked);
+        reveal(picked);
+        saveProgress(session, { quiz: { [id]: right } });
+        saveResponse(session, id, { picked: q.cards ? q.cards.indexOf(picked) : ['True', 'False', 'ERROR'].indexOf(picked), card: picked, right });
+        paintDots();
+      };
+    });
+    wrap.querySelector('.pg-prev').disabled = cur === 0;
+    wrap.querySelector('.pg-next').disabled = cur === list.length - 1;
+    paintDots();
+  };
+  wrap.querySelectorAll('.pg-dot').forEach((b) => { b.onclick = () => show(Number(b.dataset.i)); });
+  wrap.querySelector('.pg-prev').onclick = () => show(cur - 1);
+  wrap.querySelector('.pg-next').onclick = () => show(cur + 1);
+  show(0);
+  return wrap;
+}
+
 // ---------- 도전 미션 (시간이 남을 때) ----------
 function challengeBlock(session) {
   const list = CHALLENGES[session];
@@ -590,6 +662,7 @@ function renderSession(n, sub) {
   if (s.mission) add(h(`<section class="card class-cards"><h2>🃏 친구들이 만든 카드</h2><div class="cards grid"><p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기] → [갤러리에 올리기]를 눌러 보세요.</p></div></section>`), 'mission');
   add(challengeBlock(n), 'mission');
   if (s.planning) add(planningBlock(n), 'mission');
+  add(pygrammarBlock(n), 'think');
   add(thinkBlock(n), 'think');
   if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`), 'think');
   add(quizBlock(n, 'exit', '🏁 마무리 퀴즈'), 'exit');
