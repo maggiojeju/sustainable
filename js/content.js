@@ -410,7 +410,8 @@ boss_hp = 200
 turn = 0
 combo = 0
 rage = False
-last = 0
+deck = list(range(1, 11))     # 문제 번호 1~10 카드 묶음
+random.shuffle(deck)          # 카드를 섞어 두고 차례대로 뽑으면 중복이 없어요
 game.start(f"{name}의 쓰레기섬 탈출")
 game.monster("페트라곤", boss_hp)      # ✏️ 몬스터: 페트라곤, 캔고블린, 비닐유령
 game.my_hp(my_hp)
@@ -420,10 +421,7 @@ print("⏱ 7초 안에 맞혀야 공격이 들어간다!")
 while boss_hp > 0 and my_hp > 0:
     turn = turn + 1
     print(f"[{turn}턴] 보스 HP {boss_hp}   내 HP " + "♥" * my_hp)
-    q = random.randint(1, 10)
-    while q == last:          # 바로 앞 문제와 같으면 다시 뽑기
-        q = random.randint(1, 10)
-    last = q
+    q = deck[(turn - 1) % 10]    # 섞은 순서대로 한 장씩 (10턴이 넘으면 처음부터 다시)
     # ✏️ 아래 문제와 정답(right)을 우리 조가 조사한 내용으로 바꿔 보세요
     if q == 1:
         question = "치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): "
