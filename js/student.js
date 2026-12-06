@@ -1,7 +1,7 @@
-import * as db from './db.js?v=20';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=20';
-import { createRunner } from './runner.js?v=20';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=20';
+import * as db from './db.js?v=21';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=21';
+import { createRunner } from './runner.js?v=21';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=21';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');

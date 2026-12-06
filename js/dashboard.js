@@ -1,5 +1,5 @@
-import * as db from './db.js?v=20';
-import { SESSIONS } from './content.js?v=20';
+import * as db from './db.js?v=21';
+import { SESSIONS } from './content.js?v=21';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -52,7 +52,7 @@ function participation() {
     if (!p.num) return;
     const r = get(p.num);
     r.nick = p.nick || r.nick;
-    r.quiz += Object.keys(p.quiz || {}).length;
+    r.quiz += p.quizTotal ?? Object.keys(p.quiz || {}).length;
     r.right += p.quizScore || 0;
     if (p.think && String(p.think).trim()) r.think += 1;
     if (p.debugDone) r.debug += 1;
