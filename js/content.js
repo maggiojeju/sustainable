@@ -350,3 +350,12 @@ export function stepLabel(n, key) {
   if (n === 1) return (ORIENTATION_STEPS.find((x) => x.key === key) || {}).label || key;
   return STEP_LABELS[key] || key;
 }
+
+// 1차시 첫 화면부터 10차시 마지막 단계까지 한 줄로 늘어놓은 순서 (선생님 진행 위치 비교용)
+export function allSteps() {
+  const out = [];
+  Object.keys(SESSIONS).map(Number).sort((a, b) => a - b).forEach((n) => stepsOf(n).forEach((k) => out.push([n, k])));
+  return out;
+}
+export function stepPos(n, k) { return allSteps().findIndex(([m, kk]) => m === Number(n) && kk === k); }
+export function dayOfSession(n) { return (DAYS.find((d) => d.sessions.includes(Number(n))) || DAYS[0]).day; }

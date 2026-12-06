@@ -151,3 +151,4 @@ section.locked { max-height: 90px; }
 .remote-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .remote-steps .chip { cursor: pointer; border: 1px solid #ccd; background: #f4f5f8; }
 .remote-steps .chip.good { background: #e3f6e8; border-color: #8fd0a0; }
+.chip.good { background: #2fb36b; color: #fff; }

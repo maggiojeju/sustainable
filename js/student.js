@@ -1,7 +1,7 @@
-import * as db from './db.js?v=3';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel } from './content.js?v=3';
-import { createRunner } from './runner.js?v=3';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=3';
+import * as db from './db.js?v=4';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel, stepPos, dayOfSession } from './content.js?v=4';
+import { createRunner } from './runner.js?v=4';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=4';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -89,11 +89,13 @@ function ensureProfile() {
 
 function renderTopbar() {
   const p = profile();
-  const pv = preview ? '<a class="chip warn" href="?student" title="잠금을 적용해 학생처럼 보기">교사 미리보기 (잠금 없음) · 학생처럼 보기</a> ' : '';
+  const pv = preview ? `<button class="chip ${syncOn() ? 'good' : ''}" id="sync-btn" title="켜 두면 이 화면에서 넘기는 대로 학생 화면이 따라와요">📡 학생 화면 따라오기 ${syncOn() ? 'ON' : 'OFF'}</button> <a class="chip warn" href="?student" title="잠금을 적용해 학생처럼 보기">교사 미리보기 · 학생처럼 보기</a> ` : '';
   document.getElementById('who').innerHTML = pv + (p.num
     ? `<button class="chip" id="who-btn">${esc(p.num)}번 · ${esc(p.nick)}</button>`
     : '<button class="chip" id="who-btn">번호 입력</button>');
   document.getElementById('who-btn').onclick = () => { saveProfile({}); ensureProfile(); };
+  const sb = document.getElementById('sync-btn');
+  if (sb) sb.onclick = () => { localStorage.setItem(SYNC_KEY, syncOn() ? 'off' : 'on'); lastSent = ''; renderTopbar(); if (syncOn()) route(); };
   document.getElementById('offline-flag').hidden = !db.offline;
 }
 
@@ -275,6 +277,7 @@ function renderOrientation(step) {
   while (i > 0 && !stepOpen(1, ORIENTATION_STEPS[i].key)) i -= 1; // 선생님이 아직 열지 않은 화면이면 열린 곳까지
   const cur = ORIENTATION_STEPS[i];
   const next = ORIENTATION_STEPS[i + 1];
+  if (preview) sendView(1, cur.key);
   const el = h(`<div class="orient" data-orient="1">
     <nav class="steps">${ORIENTATION_STEPS.map((s, j) => stepOpen(1, s.key)
       ? `<a href="#/s/1/${s.key}" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}">${j + 1}. ${s.label}</a>`
@@ -382,6 +385,8 @@ function renderSession(n, sub) {
     ${SESSIONS[nextN] && sessionOpen(nextN) ? `<a class="btn" href="#/s/${nextN}">${nextN}차시 →</a>` : ''}</div>`));
   app.replaceChildren(el);
   window.scrollTo(0, 0);
+  if (pendingScroll && pendingScroll.n === n) { const k = pendingScroll.k; pendingScroll = null; setTimeout(() => scrollToStep(k), 50); }
+  if (preview) watchTeacherScroll(el, n);
 }
 
 function thinkBlock(n) {
@@ -537,6 +542,55 @@ function route() {
   else renderHome();
 }
 
+// ---------- 선생님 화면 따라가기 ----------
+let pendingScroll = null;
+function scrollToStep(k) {
+  const sec = app.querySelector(`[data-step="${k}"]`);
+  if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// 선생님이 보고 있는 화면(viewSession·viewStep)으로 학생 화면을 옮기기
+function followView() {
+  if (preview || !config.viewSession) return;
+  const n = Number(config.viewSession), k = config.viewStep;
+  const target = n === 1 ? `#/s/1/${k || 'title'}` : `#/s/${n}`;
+  if (location.hash !== target) {
+    if (n !== 1) pendingScroll = { n, k };
+    location.hash = target;
+  } else if (n !== 1 && app.querySelector(`[data-session="${n}"]`)) { applyLocks(); scrollToStep(k); }
+  else { if (n !== 1) pendingScroll = { n, k }; route(); }
+}
+
+// 교사 미리보기에서 화면을 옮기면 학생 화면도 같이 옮기기
+const SYNC_KEY = 'teacherSync';
+function syncOn() { return preview && localStorage.getItem(SYNC_KEY) !== 'off'; }
+let lastSent = '';
+let sendTimer = null;
+function sendView(n, k) {
+  if (!syncOn() || !k) return;
+  const key = n + '/' + k;
+  if (key === lastSent) return;
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(async () => {
+    lastSent = key;
+    const patch = { viewSession: n, viewStep: k, viewAt: Date.now() };
+    const cur = stepPos(config.currentSession || 1, config.currentStep || stepsOf(config.currentSession || 1)[0]);
+    if (stepPos(n, k) > cur) Object.assign(patch, { currentSession: n, currentStep: k, currentDay: dayOfSession(n) });
+    try { await db.setDoc('config', 'app', patch); } catch (e) { toast('학생 화면 맞추기 실패: ' + e.message); }
+  }, 700);
+}
+let scrollHandler = null;
+function watchTeacherScroll(el, n) {
+  if (scrollHandler) window.removeEventListener('scroll', scrollHandler);
+  scrollHandler = () => {
+    if (!document.body.contains(el)) return;
+    let cur = null;
+    el.querySelectorAll('[data-step]').forEach((sec) => { if (sec.getBoundingClientRect().top < window.innerHeight * 0.4) cur = sec.dataset.step; });
+    sendView(n, cur || stepsOf(n)[0]);
+  };
+  window.addEventListener('scroll', scrollHandler, { passive: true });
+  scrollHandler();
+}
+
 // 선생님이 차시·단계를 넘기면 학생 화면이 따라가기
 function onPaceChange(prevSession, prevStep) {
   if (preview) return;
@@ -573,10 +627,12 @@ async function start() {
     const first = !config.__loaded;
     const prevSession = curSession();
     const prevStep = config.currentStep;
+    const prevViewAt = config.viewAt;
     config = { ...(c || {}), __loaded: true };
     bannerEl.hidden = !config.banner;
     bannerEl.textContent = config.banner || '';
-    if (first) { route(); return; }
+    if (first) { if (!preview && config.viewSession && Date.now() - (config.viewAt || 0) < 3 * 3600 * 1000) followView(); else route(); return; }
+    if (config.viewAt && config.viewAt !== prevViewAt && !preview) { followView(); return; }
     onPaceChange(prevSession, prevStep);
   });
   window.addEventListener('hashchange', route);
