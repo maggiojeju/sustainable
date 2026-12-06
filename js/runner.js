@@ -1,4 +1,5 @@
-// 파이썬 실행기: 코드 편집기 + 실행 결과 창 + 입력 칸
+// 파이썬 실행기: 코드 편집기 + 실행 결과 창 + 입력 칸 (+ turtle·게임 그림판)
+import { createGfx } from './gfx.js?v=8';
 const DEFAULT_PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.27.8/';
 const params = new URLSearchParams(location.search);
 export const PYODIDE_URL = params.get('pyodide') || DEFAULT_PYODIDE;
@@ -13,6 +14,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
       <span class="runner-status"></span>
     </div>
     <textarea class="code" spellcheck="false" style="height:${height}px"></textarea>
+    <div class="gfx-host" hidden></div>
     <div class="console" aria-live="polite"></div>
     <form class="input-row" hidden>
       <span class="prompt"></span>
@@ -27,6 +29,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
   const form = host.querySelector('.input-row');
   const field = form.querySelector('input');
   const promptEl = form.querySelector('.prompt');
+  const gfx = createGfx(host.querySelector('.gfx-host'));
   ta.value = code;
   ta.readOnly = readOnly;
 
@@ -59,7 +62,24 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     }
   }
 
+  // 출력·그림·입력을 순서대로 처리하는 대기열 (그림이 그려지는 동안 다음 출력이 먼저 나오지 않게)
+  let queue = [];
+  let busy = false;
+  let runId = 0;
+  async function pump(id) {
+    if (busy) return;
+    busy = true;
+    while (queue.length && id === runId) {
+      const m = queue.shift();
+      gfx.setFast(queue.length > 800);
+      if (m.type === 'gfx') { try { await gfx.handle(m.op); } catch (err) { console.warn(err); } }
+      else handle(m);
+    }
+    busy = false;
+  }
+
   function stop(byUser) {
+    if (byUser) { queue = []; runId += 1; busy = false; }
     if (worker) { worker.terminate(); worker = null; }
     form.hidden = true;
     runBtn.disabled = false;
@@ -70,16 +90,27 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
   function run() {
     stop();
     out.innerHTML = '';
+    queue = []; runId += 1; busy = false;
+    gfx.reset();
     lines = 0;
     transcript = '';
     runBtn.disabled = true;
     stopBtn.disabled = false;
     status.textContent = '파이썬 준비 중… (처음 한 번은 10초쯤 걸려요)';
-    worker = new Worker(new URL('./py-worker.js?v=7', import.meta.url));
+    worker = new Worker(new URL('./py-worker.js?v=8', import.meta.url));
+    const id = runId;
     worker.onmessage = (e) => {
       const m = e.data;
-      if (m.type === 'ready') status.textContent = '실행 중';
-      else if (m.type === 'out') write(m.text);
+      if (m.type === 'ready') { status.textContent = '실행 중'; return; }
+      queue.push(m);
+      pump(id);
+    };
+    worker.onerror = () => { write('파이썬을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', 'err'); stop(); };
+    worker.postMessage({ type: 'run', code: ta.value, indexURL: PYODIDE_URL });
+  }
+
+  function handle(m) {
+      if (m.type === 'out') write(m.text);
       else if (m.type === 'err') write(m.text, 'err');
       else if (m.type === 'input') {
         promptEl.textContent = m.prompt;
@@ -98,9 +129,6 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
         stop();
         onOutput && onOutput(transcript, ta.value, true);
       }
-    };
-    worker.onerror = () => { write('파이썬을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', 'err'); stop(); };
-    worker.postMessage({ type: 'run', code: ta.value, indexURL: PYODIDE_URL });
   }
 
   form.addEventListener('submit', (e) => {

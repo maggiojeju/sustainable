@@ -6,7 +6,12 @@ let pendingInput = null;
 function boot(indexURL) {
   if (!pyodideReady) {
     importScripts(indexURL + 'pyodide.js');
-    pyodideReady = loadPyodide({ indexURL }).then((py) => {
+    const libs = ['turtle', 'game'].map((n) => fetch(new URL(`./py/${n}.py?v=8`, self.location)).then((r) => r.text()));
+    pyodideReady = loadPyodide({ indexURL }).then(async (py) => {
+      const [turtleSrc, gameSrc] = await Promise.all(libs);
+      py.registerJsModule('_gfx', { send: (j) => postMessage({ type: 'gfx', op: JSON.parse(j) }) });
+      py.FS.writeFile('/home/pyodide/turtle.py', turtleSrc);
+      py.FS.writeFile('/home/pyodide/game.py', gameSrc);
       py.setStdout({ batched: (s) => postMessage({ type: 'out', text: s }) });
       py.setStderr({ batched: (s) => postMessage({ type: 'err', text: s }) });
       py.globals.set('__inp__', (prompt) => {

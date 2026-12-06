@@ -1,7 +1,7 @@
-import * as db from './db.js?v=7';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=7';
-import { createRunner } from './runner.js?v=7';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=7';
+import * as db from './db.js?v=8';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=8';
+import { createRunner } from './runner.js?v=8';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=8';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -117,6 +117,17 @@ async function saveProgress(session, patch) {
 function localProgress(session) { try { return JSON.parse(localStorage.getItem(`progress:${session}`)) || {}; } catch { return {}; } }
 
 // ---------- 퀴즈 ----------
+function learnBlock(session, stage) {
+  const cards = (LEARN[session] || []).filter((x) => x.stage === stage);
+  if (!cards.length) return null;
+  const wrap = h('<div class="learn-group"></div>');
+  cards.forEach((c) => wrap.appendChild(h(`<section class="card learn"><h2>📖 알아보기: ${esc(c.title)}</h2>
+    ${c.intro ? `<p class="learn-intro">${esc(c.intro)}</p>` : ''}
+    <div class="learn-grid">${c.items.map(([icon, name, text]) => `<div class="learn-item"><div class="li-icon">${icon}</div><b>${esc(name)}</b><p>${esc(text)}</p></div>`).join('')}</div>
+    ${c.fun ? `<p class="learn-fun">💬 ${esc(c.fun)}</p>` : ''}</section>`)));
+  return wrap;
+}
+
 function quizBlock(session, stage, title) {
   const list = (SESSIONS[session].quizzes || []).map((q, i) => ({ ...q, id: `q${i}` })).filter((q) => q.stage === stage);
   if (!list.length) return null;
@@ -153,13 +164,25 @@ function quizBlock(session, stage, title) {
 }
 
 // ---------- 미션 ----------
-function checkMission(check, out, code) {
-  if (!check) return true;
-  const ok = (arr, s) => (arr || []).every((re) => new RegExp(re).test(s));
-  const none = (arr, s) => (arr || []).every((re) => !new RegExp(re).test(s));
-  const counts = Object.entries(check.codeMin || {}).every(([tok, n]) => (code.match(new RegExp(`\\b${tok}\\b`, 'g')) || []).length >= n);
-  return ok(check.out, out) && none(check.outNot, out) && ok(check.code, code) && none(check.codeNot, code) && counts;
+// 미션 채점: 통과하지 못하면 무엇이 부족한지 이유를 돌려줌
+function missionProblems(check, out, code) {
+  if (!check) return [];
+  out = out.replace(/¦/g, '|'); // 키보드에 따라 | 대신 ¦ 가 입력되는 경우
+  const pretty = (re) => re.replace(/\\b/g, '').replace(/\\\|/g, '|').replace(/\\/g, '').replace(/\|/g, (m, i, str) => (str.includes(' ') ? m : m));
+  const probs = [];
+  if ((check.codeNot || []).includes('___') && code.includes('___')) probs.push('___ 빈칸이 아직 남아 있어요.');
+  (check.outNot || []).filter((re) => re !== '___' && new RegExp(re).test(out)).forEach((re) => probs.push(`실행 결과에 ${pretty(re)} 이(가) 나오면 안 돼요.`));
+  if ((check.outNot || []).includes('___') && out.includes('___')) probs.push('실행 결과에 ___ 가 보여요. 따옴표 안의 ___ 를 바꿔 주세요.');
+  (check.out || []).filter((re) => !new RegExp(re).test(out)).forEach((re) => probs.push(`실행 결과에 "${pretty(re).split('|').join(' 또는 ')}" 이(가) 나와야 해요.`));
+  (check.code || []).filter((re) => !new RegExp(re).test(code)).forEach((re) => probs.push(`코드에 ${pretty(re).trim()} 을(를) 써야 해요.`));
+  (check.codeNot || []).filter((re) => re !== '___' && new RegExp(re).test(code)).forEach((re) => probs.push(`코드에 ${pretty(re)} 이(가) 남아 있어요.`));
+  Object.entries(check.codeMin || {}).forEach(([tok, n]) => {
+    const k = (code.match(new RegExp(`\\b${tok}\\b`, 'g')) || []).length;
+    if (k < n) probs.push(`${tok} 줄이 ${n}개 이상 필요해요. (지금 ${k}개)`);
+  });
+  return probs;
 }
+function checkMission(check, out, code) { return missionProblems(check, out, code).length === 0; }
 
 function missionBlock(session) {
   const m = SESSIONS[session].mission;
@@ -174,9 +197,11 @@ function missionBlock(session) {
       <button class="btn hint-btn">💡 힌트 보기</button>
       <button class="btn card-btn">🃏 카드로 만들기</button>
       <button class="btn ghost reset-btn">처음 코드로</button>
+      ${m.levelUp ? `<button class="btn accent lvl-btn">${esc(m.levelUp.title)}</button>` : ''}
       ${SESSIONS[session].final ? '<button class="btn accent publish-btn">🚀 게임 출시하기</button>' : ''}
     </div>
     <ol class="hints" hidden></ol>
+    ${m.levelUp ? `<p class="lvl-desc muted" hidden>🔥 Level UP: ${esc(m.levelUp.desc)} 미션 코드로 돌아가려면 [처음 코드로]를 누르세요.</p>` : ''}
   </section>`);
   const runner = createRunner(wrap.querySelector('.runner-host'), {
     code: localStorage.getItem(`draft:${session}`) || prog.code || m.starter,
@@ -185,7 +210,7 @@ function missionBlock(session) {
       const done = !isErr && checkMission(m.check, out, code);
       const status = wrap.querySelector('.mission-status');
       if (done) { status.className = 'mission-status ok'; status.textContent = '✅ 미션 클리어! 카드로 만들어 보세요.'; }
-      else if (!localProgress(session).missionDone) status.textContent = isErr ? '⬜ 오류를 고쳐 보세요' : '⬜ 조금만 더! 힌트를 참고하세요';
+      else if (!localProgress(session).missionDone) status.textContent = isErr ? '⬜ 오류를 고쳐 보세요' : `⬜ 조금만 더! ${missionProblems(m.check, out, code)[0] || '힌트를 참고하세요'}`;
       saveProgress(session, { code, ...(done ? { missionDone: true } : {}) });
     },
   });
@@ -203,6 +228,13 @@ function missionBlock(session) {
   wrap.querySelector('.card-btn').onclick = () => {
     if (!runner.output.trim()) { toast('먼저 ▶ 실행을 눌러 결과를 만들어 주세요.'); return; }
     openCardModal(session, runner.output);
+  };
+  const lvl = wrap.querySelector('.lvl-btn');
+  if (lvl) lvl.onclick = () => {
+    if (runner.code.trim() !== m.starter.trim() && !confirm('Level UP 코드를 불러올까요? 지금 코드는 사라져요. (미션을 먼저 클리어했는지 확인!)')) return;
+    runner.code = m.levelUp.code;
+    localStorage.setItem(`draft:${session}`, m.levelUp.code);
+    wrap.querySelector('.lvl-desc').hidden = false;
   };
   const pub = wrap.querySelector('.publish-btn');
   if (pub) pub.onclick = () => publishGame(runner.code);
@@ -371,10 +403,13 @@ function renderSession(n, sub) {
   </div>`);
   el.dataset.session = n;
   const add = (x, step) => { if (!x) return; x.dataset.step = step; el.appendChild(x); };
+  add(learnBlock(n, 'warm'), 'warm');
   add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'), 'warm');
   add(h(`<section class="card learnx"><h2>📘 LearnX 실습</h2><p>${esc(s.learnx)}</p>
     <a class="btn" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`), 'learnx');
+  add(learnBlock(n, 'mid'), 'mid');
   add(quizBlock(n, 'mid', '🧩 중간 퀴즈: 결과를 맞혀라'), 'mid');
+  add(learnBlock(n, 'mission'), 'mission');
   add(missionBlock(n), 'mission');
   if (s.planning) add(planningBlock(n), 'mission');
   add(thinkBlock(n), 'think');

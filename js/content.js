@@ -55,7 +55,7 @@ print("+----------------------------+")
 level = 2
 print(f"띠링! 레벨업! 이제 Lv.{level}")
 print(f"CARD|{name}|{job}|Lv.{level}|HP {hp}|{weapon}")`,
-      check: { out: ['CARD\\|', 'HP'], outNot: ['___'], codeMin: { 'print': 7 } },
+      check: { out: ['CARD\\|', 'HP'], outNot: ['___'], codeMin: { 'print': 6 } },
       hints: ['"___" 를 지우고 내 이름과 무기를 따옴표 안에 써요.', 'print(f"|  직업 : {job}") 처럼 써 보세요.', '실행 결과 맨 아래 CARD| 줄이 나오면 [카드로 만들기]를 눌러요!'],
     },
   },
@@ -171,18 +171,59 @@ print(f"한 방에 쓰러뜨릴 수 있나? {power ___ 50}")        # 비교 연
     ],
     mission: {
       title: '로딩바 + 보스 체력바',
-      story: '게임 로딩 화면과, 엔터를 칠 때마다 줄어드는 보스 체력바를 만들어라.',
-      starter: `for i in range(___):
+      story: '게임 로딩 화면과, 엔터를 칠 때마다 줄어드는 보스 체력바를 만들어라. 실행하면 아래에 진짜 게임 화면이 나타난다!',
+      starter: `import game
+for i in range(___):
     print("게임 로딩 중 " + "■" * (i + 1) + "□" * (9 - i))
 
 boss_hp = 10
+game.monster("페트라곤", boss_hp)
 while boss_hp > 0:
     print("페트라곤 HP " + "█" * boss_hp + "░" * (10 - boss_hp))
     input("엔터를 눌러 공격!")
     boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요
+    game.effect("hit", 2)
+    game.boss_hp(boss_hp)
+game.effect("win")
 print("페트라곤을 쓰러뜨렸다!")`,
       check: { code: ['for ', 'while '], codeNot: ['___'], out: ['쓰러뜨렸다'] },
-      hints: ['로딩바는 10칸: range(10)', 'boss_hp = boss_hp - 2', '무한 반복이 되면 [■ 멈추기]!'],
+      hints: ['로딩바는 10칸: range(10)', 'boss_hp = boss_hp - 2', 'game.으로 시작하는 줄은 웹앱 게임 화면을 그리는 명령이에요.', '무한 반복이 되면 [■ 멈추기]!'],
+      levelUp: { title: '🐢 거북이로 그리기', desc: 'for 반복으로 정다각형, 꽃, 별을 그려요. 숫자를 바꿔서 나만의 그림을 만들어 보세요!', code: `import turtle
+t = turtle.Turtle()
+t.speed(8)
+
+# 1) 정다각형: sides 를 3, 4, 6, 8 로 바꿔 보세요
+sides = 6
+t.color("green", "lightgreen")
+t.begin_fill()
+for i in range(sides):
+    t.forward(70)
+    t.left(360 / sides)
+t.end_fill()
+
+# 2) 반복 속의 반복: 사각형을 30도씩 돌려 꽃 만들기
+t.penup()
+t.goto(-150, -40)
+t.pendown()
+t.color("purple")
+for j in range(12):
+    for i in range(4):
+        t.forward(50)
+        t.left(90)
+    t.left(30)
+
+# 3) 별: 144도씩 꺾으면 별이 돼요
+t.penup()
+t.goto(90, 60)
+t.pendown()
+t.color("orange", "gold")
+t.begin_fill()
+for i in range(5):
+    t.forward(100)
+    t.right(144)
+t.end_fill()
+t.hideturtle()
+print("거북이 그림 완성!")` },
     },
   },
   7: {
@@ -201,17 +242,70 @@ print("페트라곤을 쓰러뜨렸다!")`,
     mission: {
       title: '퀴즈 배틀: 정답이 곧 공격이다',
       story: '페트라곤이 분리배출 문제로 공격해 온다. 정답이면 반사, 틀리면 내 HP가 깎인다!',
-      starter: `my_hp = 3
-answer = input("페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투): ")
+      starter: `import game
+my_hp = 3
+boss_hp = 60
+game.monster("페트라곤", boss_hp)
+game.my_hp(my_hp)
+game.say("치킨 뼈는 어디에 버릴까?")
+answer = input("페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): ")
 if answer == "2":
+    boss_hp = boss_hp - 30
+    game.effect("hit", 30)
+    game.boss_hp(boss_hp)
     print("반사 성공! 페트라곤에게 30 데미지")
 elif ___:
     my_hp = my_hp - 1
-    print(f"으악! 뼈는 음식물이 아니다. 남은 HP {my_hp}")
+    game.effect("hurt", 1)
+    game.my_hp(my_hp)
+    print(f"으악! 뼈는 음식물도 플라스틱도 아니다. 남은 HP {my_hp}")
 ___:
+    game.effect("miss")
     print("버튼을 잘못 눌렀다! 턴을 넘긴다")`,
       check: { code: ['\\bif\\b', '\\belif\\b', '\\belse\\b'], codeNot: ['___'], out: ['데미지|HP|턴'] },
-      hints: ['틀린 답은 answer == "1"', '나머지 모든 경우는 else:', '문제를 하나 더 만들어 보세요!'],
+      hints: ['틀린 답은 두 개: answer == "1" or answer == "3"', '나머지 모든 경우는 else:', '1, 2, 3, 엉뚱한 글자를 차례로 넣어 실행해 보세요.'],
+      levelUp: { title: '🔥 랜덤 문제 + 콤보 + 크리티컬', desc: 'random으로 매번 다른 문제가 나오고, 연속으로 맞히면 데미지가 커져요. 문제를 우리 조 것으로 바꿔 보세요!', code: `import game, random
+my_hp = 3
+boss_hp = 100
+combo = 0
+game.monster("캔고블린", boss_hp)
+game.my_hp(my_hp)
+for turn in range(6):
+    q = random.randint(1, 3)          # 문제를 무작위로 뽑아요
+    if q == 1:
+        answer = input("영수증은? (1 종이류 / 2 종량제 봉투): ")
+        right = "2"
+    elif q == 2:
+        answer = input("귤껍질은? (1 음식물 / 2 종량제 봉투): ")
+        right = "1"
+    else:
+        answer = input("우유팩은? (1 종이팩 따로 / 2 일반 종이와 함께): ")
+        right = "1"
+    if answer == right:
+        combo = combo + 1
+        damage = random.randint(10, 20) + combo * 5     # 콤보가 쌓일수록 세져요
+        if random.randint(1, 5) == 1:                   # 5번에 1번 크리티컬
+            damage = damage * 2
+            game.effect("critical", damage)
+        else:
+            game.effect("hit", damage)
+        boss_hp = boss_hp - damage
+        game.boss_hp(boss_hp)
+        print(f"{combo}콤보! {damage} 데미지")
+    else:
+        combo = 0
+        my_hp = my_hp - 1
+        game.effect("hurt", 1)
+        game.my_hp(my_hp)
+        print("틀렸다! 콤보가 끊겼다")
+    if boss_hp <= 0 or my_hp <= 0:
+        break
+if boss_hp <= 0:
+    game.effect("win")
+    print("캔고블린 격파!")
+else:
+    game.effect("lose")
+    print("후퇴! 다시 도전")` },
     },
   },
   8: {
@@ -280,39 +374,164 @@ while 분리배출:
     ],
     mission: {
       title: '쓰레기섬 탈출: 내 게임 완성하기',
-      story: '지금까지 만든 부품(상태창·계산·입력·판별·반복·조건)을 조립해서 친구가 플레이할 게임을 출시하라!',
-      starter: `name = input("용사 이름: ")
-my_hp = 3
-boss_hp = 100
+      story: '지금까지 만든 부품(상태창·계산·입력·판별·반복·조건)을 조립해서 친구가 플레이할 게임을 출시하라! 랜덤 문제, 7초 제한, 콤보, 분노 모드, 랭크까지 들어 있다.',
+      starter: `import game, random, time
+
+name = input("용사 이름: ")
+my_hp = 5
+boss_hp = 200
 turn = 0
+combo = 0
+rage = False
+game.start(f"{name}의 쓰레기섬 탈출")
+game.monster("페트라곤", boss_hp)
+game.my_hp(my_hp)
 print(f"===== {name}의 쓰레기섬 탈출 =====")
+print("⏱ 7초 안에 맞혀야 공격이 들어간다!")
+
 while boss_hp > 0 and my_hp > 0:
     turn = turn + 1
-    print(f"[{turn}턴] 보스 " + "█" * (boss_hp // 10) + f" {boss_hp}   내 HP " + "♥" * my_hp)
-    if turn % 3 == 1:
-        answer = input("보스: 치킨 뼈는 어디에 버릴까? (1 음식물 / 2 종량제 봉투): ")
+    print(f"[{turn}턴] 보스 HP {boss_hp}   내 HP " + "♥" * my_hp)
+    q = random.randint(1, 6)
+    if q == 1:
+        question = "치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): "
         right = "2"
-    elif turn % 3 == 2:
-        answer = input("보스: 영수증은? (1 종량제 봉투 / 2 종이류): ")
+    elif q == 2:
+        question = "영수증은? (1 종이류 / 2 플라스틱 / 3 종량제 봉투): "
+        right = "3"
+    elif q == 3:
+        question = "귤껍질은? (1 음식물 / 2 종량제 봉투 / 3 종이류): "
         right = "1"
-    else:
-        answer = input("보스: 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): ")
+    elif q == 4:
+        question = "다 쓴 칫솔은? (1 플라스틱 / 2 종량제 봉투 / 3 캔류): "
         right = "2"
-    if answer == right:
-        boss_hp = boss_hp - 40
-        print("명중! 보스에게 40 데미지!")
+    elif q == 5:
+        question = "우유팩은? (1 일반 종이와 함께 / 2 종량제 봉투 / 3 종이팩 따로): "
+        right = "3"
     else:
-        my_hp = my_hp - 1
-        print("틀렸다! 보스의 반격!")
+        question = "태평양 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): "
+        right = "2"
+    game.say(question.split("?")[0] + "?")
+
+    start = time.time()
+    answer = input(question)
+    spent = time.time() - start
+
+    if answer == right and spent <= 7:
+        combo = combo + 1
+        damage = random.randint(20, 35) + combo * 5
+        if random.randint(1, 5) == 1:
+            damage = damage * 2
+            game.effect("critical", damage)
+            print(f"크리티컬!! {damage} 데미지! ({combo}콤보)")
+        else:
+            game.effect("hit", damage)
+            print(f"명중! {damage} 데미지! ({combo}콤보)")
+        boss_hp = boss_hp - damage
+        game.boss_hp(boss_hp)
+    else:
+        if answer == right:
+            print(f"정답이지만 너무 느렸다! ({spent:.1f}초)")
+        else:
+            print(f"틀렸다! 정답은 {right}번")
+        combo = 0
+        attack = 1
+        if rage:
+            attack = 2
+        my_hp = my_hp - attack
+        game.effect("hurt", attack)
+        game.my_hp(my_hp)
+        print(f"보스의 반격! 내 HP -{attack}")
+
+    if boss_hp > 0 and boss_hp <= 100 and rage == False:
+        rage = True
+        game.say("크아아! 분노 모드! 반격이 두 배다!")
+        print("⚠️ 페트라곤이 분노했다! 이제 반격 데미지 2배")
+
 if boss_hp <= 0:
-    print(f"{name}, 쓰레기섬 탈출 성공!")
+    game.effect("win")
+    if turn <= 5 and my_hp >= 4:
+        rank = "S"
+    elif turn <= 8:
+        rank = "A"
+    else:
+        rank = "B"
+    print(f"{name}, 쓰레기섬 탈출 성공! 랭크 {rank}")
 else:
+    game.effect("lose")
+    rank = "F"
     print("GAME OVER... 다시 도전?")
-print(f"RESULT|{name}|{turn}턴|남은 HP {my_hp}")`,
+print(f"RESULT|{name}|{rank}랭크 · {turn}턴|남은 HP {my_hp}")`,
       check: { out: ['RESULT\\|'] },
-      hints: ['세계관, 보스 이름, 퀴즈 문제를 우리 조 것으로 바꿔요.', '루머 법정에서 판결한 문제를 퀴즈로 넣어 보세요.', '다 됐으면 [게임 출시하기]!'],
+      hints: ['보스 이름, 체력, 문제를 우리 조 것으로 바꿔요. 몬스터는 페트라곤, 캔고블린, 비닐유령 중에서 골라요.', '루머 법정에서 판결한 문제를 퀴즈로 넣어 보세요.', '너무 쉬우면 boss_hp를 늘리거나 제한 시간을 줄여 보세요.', '다 됐으면 [게임 출시하기]!'],
     },
   },
+};
+
+// 퀴즈·미션 앞에 먼저 읽는 '알아보기' 카드 (차시 → 단계별)
+export const LEARN = {
+  2: [{ stage: 'mid', title: '언어마다 잘하는 일이 달라요',
+    intro: '컴퓨터는 원래 0과 1만 알아들어요. 그래서 사람이 읽기 쉬운 "프로그래밍 언어"로 쓰고, 컴퓨터 말로 바꿔서 실행해요. 언어는 수백 가지인데, 저마다 잘하는 분야가 있어요.',
+    items: [
+      ['🐍', 'Python', 'AI, 데이터 분석, 반복 작업 자동화. 문법이 쉬워서 처음 배우는 언어로 인기 1위예요.'],
+      ['🌐', 'JavaScript', '웹페이지를 움직이게 해요. 지금 보고 있는 이 웹앱도 JavaScript로 만들었어요.'],
+      ['🍎', 'Swift', '아이폰·아이패드 앱. 애플이 2014년에 발표했어요.'],
+      ['🤖', 'Kotlin', '안드로이드 앱. 구글이 안드로이드 앱 개발에 먼저 쓰라고 권하는 언어예요.'],
+      ['🎮', 'C#', 'Unity로 만드는 게임. 모바일 게임에서 많이 써요.'],
+      ['⚙️', 'C / C++', '게임 엔진, 운영체제, 로봇처럼 아주 빨라야 하는 프로그램.'],
+      ['🗄️', 'SQL', '데이터베이스에서 원하는 자료를 찾고 정리해요.'],
+      ['🧩', 'Scratch', '블록을 끼워 맞추는 교육용 언어. MIT에서 만들었어요.'],
+    ],
+    fun: 'Java와 JavaScript는 이름만 비슷할 뿐 전혀 다른 언어예요. "햄"과 "햄스터" 정도의 차이라는 농담도 있어요.' }],
+  3: [{ stage: 'mid', title: '파이썬의 계산 기호',
+    items: [
+      ['➕', '+  -  *', '더하기, 빼기, 곱하기. 곱하기는 × 대신 * 를 써요.'],
+      ['➗', '/', '나누기. 7 / 2 → 3.5 처럼 소수점까지 나와요.'],
+      ['📦', '//', '몫. 7 // 2 → 3 (사탕 7개를 2명이 나누면 1명당 3개)'],
+      ['🍬', '%', '나머지. 7 % 2 → 1 (나누고 남은 사탕 1개)'],
+      ['🚀', '**', '거듭제곱. 2 ** 3 → 2×2×2 = 8'],
+    ],
+    fun: '나머지는 생각보다 쓸모가 많아요. 짝수·홀수 판별(% 2), 125분이 몇 시간 몇 분인지(125 // 60, 125 % 60), 게임에서 문제를 돌아가며 내기(turn % 3)에 써요.' }],
+  4: [{ stage: 'mid', title: '자료형: 값에도 종류가 있어요',
+    items: [
+      ['🔢', 'int (정수)', '3, -10, 2026 처럼 소수점 없는 수'],
+      ['🌡️', 'float (실수)', '3.14, 36.5 처럼 소수점 있는 수'],
+      ['🔤', 'str (문자열)', '"안녕", "3" 처럼 따옴표 안의 글자. "3"은 숫자가 아니라 글자예요!'],
+      ['💡', 'bool (참·거짓)', 'True 또는 False 둘 중 하나'],
+    ],
+    fun: 'input()으로 받은 값은 무엇을 입력하든 str이에요. 그래서 "3" + "2"는 5가 아니라 "32"가 돼요. 계산하려면 int()로 바꿔야 해요.' }],
+  5: [{ stage: 'mid', title: '비교하면 True 아니면 False',
+    items: [
+      ['⚖️', '> < >= <=', '크다, 작다, 크거나 같다, 작거나 같다'],
+      ['🟰', '==  !=', '같다(= 두 개!), 다르다'],
+      ['🔗', 'and', '둘 다 True일 때만 True'],
+      ['🔀', 'or', '하나라도 True면 True'],
+    ],
+    fun: 'bool()로 바꾸면 0, 빈 문자열 "" 같은 "비어 있는 값"만 False이고 나머지는 전부 True예요. -10도, "사랑"도 True!' }],
+  6: [{ stage: 'mid', title: '두 가지 반복문',
+    items: [
+      ['🔁', 'for', '횟수가 정해져 있을 때. for i in range(5): → i가 0, 1, 2, 3, 4로 5번'],
+      ['♾️', 'while', '조건이 참인 동안 계속. while boss_hp > 0: → 보스가 쓰러질 때까지'],
+      ['↩️', '들여쓰기', '반복할 줄은 4칸 들여 써요. 들여쓰기를 끝내면 반복이 끝난 뒤 실행돼요.'],
+    ],
+    fun: '조건이 영원히 True면 무한 반복이 돼요. 웹앱에서는 [■ 멈추기]로 세울 수 있어요.' }],
+  7: [{ stage: 'mid', title: '조건문은 갈림길',
+    items: [
+      ['❓', 'if', '조건이 True면 실행'],
+      ['↪️', 'elif', '앞 조건이 False일 때 다음 조건 검사'],
+      ['🔚', 'else', '위 조건이 모두 False일 때'],
+      ['🛑', 'break', '반복을 즉시 끝내요'],
+    ],
+    fun: 'if-elif-else는 위에서부터 처음 맞는 하나만 실행해요. if만 여러 개 나열하면 맞는 것을 전부 실행해요.' }],
+  8: [{ stage: 'mission', title: '헷갈리는 분리배출',
+    items: [
+      ['🍗', '치킨 뼈', '음식물이 아니라 종량제 봉투(일반쓰레기). 동물이 못 먹고 퇴비도 안 돼요.'],
+      ['🧾', '영수증', '종이처럼 보이지만 감열지라 종량제 봉투로.'],
+      ['🍊', '과일 껍질', '귤·바나나 껍질은 음식물. 복숭아씨, 호두 껍데기처럼 딱딱한 것은 종량제 봉투로.'],
+      ['🥛', '우유팩', '일반 종이와 섞지 말고 종이팩으로 따로. 헹궈서 펼쳐 말려요.'],
+      ['🧴', '페트병', '내용물을 비우고 라벨을 떼고 찌그러뜨려서 뚜껑을 닫아요.'],
+    ],
+    fun: '지역마다 기준이 조금씩 달라요. 헷갈리면 환경부 "내 손안의 분리배출" 앱에서 찾아볼 수 있어요.' }],
 };
 
 // 1일차 1교시 화면 순서
