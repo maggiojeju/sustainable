@@ -1,7 +1,7 @@
-import * as db from './db.js?v=37';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=37';
-import { createRunner } from './runner.js?v=37';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=37';
+import * as db from './db.js?v=38';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=38';
+import { createRunner } from './runner.js?v=38';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=38';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -465,6 +465,7 @@ function challengeBlock(session) {
     <h2>🏆 도전 미션 <small class="muted">시간이 남으면 골라서 풀어 보세요!</small></h2>
     <div class="row ch-tabs">${list.map((c, i) => `<button class="btn ch-tab" data-i="${i}">${c.icon} ${esc(c.title)}<span class="ch-done">${doneMap()[c.id] ? ' ✅' : ''}</span></button>`).join('')}</div>
     <p class="story ch-story"></p>
+    <div class="ch-idea"></div>
     <div class="todo"><b>📝 할 일</b><ol class="ch-todo"></ol><p class="muted">코드에서 <mark class="hl-blank">___</mark> 빈칸이 내가 채울 곳이에요.</p></div>
     <div class="runner-host"></div>
     <div class="mission-status"></div>
@@ -504,6 +505,7 @@ function challengeBlock(session) {
     const c = list[i];
     wrap.querySelectorAll('.ch-tab').forEach((b) => b.classList.toggle('accent', Number(b.dataset.i) === i));
     wrap.querySelector('.ch-story').textContent = `${c.icon} ${c.story}`;
+    wrap.querySelector('.ch-idea').innerHTML = c.idea ? `<div class="idea-box"><b>💡 원리: ${esc(c.idea.title)}</b><ul>${c.idea.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${c.idea.example ? `<p class="idea-ex">예) ${esc(c.idea.example)}</p>` : ''}</div>` : '';
     wrap.querySelector('.ch-todo').innerHTML = c.todo.map((t) => `<li>${esc(t)}</li>`).join('');
     hintsEl.innerHTML = ''; hintsEl.hidden = true; hintBtn.disabled = false;
     const ok = !!doneMap()[c.id];
