@@ -175,3 +175,22 @@ body.present .gfx-host canvas.gfx { max-width: 760px; }
 .learn-item p { margin: 0; font-size: .95rem; color: #444; }
 .learn-fun { background: #fff8e1; border-radius: 10px; padding: 10px 12px; }
 body.present .learn-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.dist { margin-top: 10px; background: #f7f7fb; border-radius: 10px; padding: 10px 12px; }
+.dist-title { margin: 0 0 6px; font-weight: 700; font-size: .95rem; }
+.dist-row { display: grid; grid-template-columns: minmax(80px, 40%) 1fr 32px; gap: 8px; align-items: center; margin: 4px 0; font-size: .92rem; }
+.dist-row .dl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dist-row .db { background: #e6e6f0; border-radius: 8px; height: 16px; overflow: hidden; }
+.dist-row .db i { display: block; height: 100%; background: #8b7cf6; border-radius: 8px; transition: width .4s; }
+.dist-row.ok .db i { background: #2fb36b; }
+.dist-row.ok .dl { font-weight: 700; color: #1f7a4a; }
+.wall-title { margin-top: 16px; }
+.think-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.sticky { background: #fff6b8; border-radius: 6px; padding: 10px 12px; box-shadow: 0 2px 4px rgba(0,0,0,.12); transform: rotate(-.6deg); }
+.sticky:nth-child(even) { background: #d9f5e3; transform: rotate(.6deg); }
+.sticky:nth-child(3n) { background: #e3ecff; }
+.sticky.mine { outline: 3px solid #8b7cf6; }
+.sticky p { margin: 0 0 6px; white-space: pre-wrap; }
+.sticky span { font-size: .8rem; color: #666; }
+body.present .think-wall { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+body.present .dist-row { font-size: 1.1rem; }
+body.present .dist-row .db { height: 24px; }

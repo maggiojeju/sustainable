@@ -1,7 +1,7 @@
-import * as db from './db.js?v=8';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=8';
-import { createRunner } from './runner.js?v=8';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=8';
+import * as db from './db.js?v=9';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=9';
+import { createRunner } from './runner.js?v=9';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=9';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -102,7 +102,15 @@ function renderTopbar() {
 }
 
 // ---------- 진행 상황 저장 ----------
+async function saveResponse(session, key, data) {
+  if (present) return; // 발표 화면에서 누른 것은 저장하지 않음
+  const p = await ensureProfile();
+  const uid = db.currentUser().uid;
+  await db.setDoc('responses', `${uid}_${session}_${key}`, { uid, num: p.num, nick: p.nick, session, key, ...data })
+    .catch((e) => console.warn('응답 저장 실패', e));
+}
 async function saveProgress(session, patch) {
+  if (present) return;
   const p = await ensureProfile();
   const uid = db.currentUser().uid;
   const key = `progress:${session}`;
@@ -134,11 +142,11 @@ function quizBlock(session, stage, title) {
   const wrap = h(`<section class="card quiz-wrap"><h2>${title}</h2></section>`);
   const done = localProgress(session).quiz || {};
   list.forEach((q) => {
-    const el = h(`<div class="quiz">
+    const el = h(`<div class="quiz" data-qid="${q.id}" data-answer="${q.answer}">
       <p class="q">${esc(q.q)}</p>
       ${q.code ? `<pre class="code-view">${esc(q.code)}</pre>` : ''}
       <div class="choices">${q.choices.map((c, i) => `<button class="choice" data-i="${i}">${esc(c)}</button>`).join('')}</div>
-      <p class="explain" hidden></p></div>`);
+      <p class="explain" hidden></p><div class="dist" hidden></div></div>`);
     const reveal = (picked) => {
       el.querySelectorAll('.choice').forEach((b) => {
         const i = Number(b.dataset.i);
@@ -156,6 +164,7 @@ function quizBlock(session, stage, title) {
         const picked = Number(b.dataset.i);
         reveal(picked);
         saveProgress(session, { quiz: { [q.id]: picked === q.answer } });
+        saveResponse(session, q.id, { picked, right: picked === q.answer });
       };
     });
     wrap.appendChild(el);
@@ -411,6 +420,7 @@ function renderSession(n, sub) {
   add(quizBlock(n, 'mid', '🧩 중간 퀴즈: 결과를 맞혀라'), 'mid');
   add(learnBlock(n, 'mission'), 'mission');
   add(missionBlock(n), 'mission');
+  if (s.mission) add(h(`<section class="card class-cards"><h2>🃏 친구들이 만든 카드</h2><div class="cards grid"><p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기] → [갤러리에 올리기]를 눌러 보세요.</p></div></section>`), 'mission');
   if (s.planning) add(planningBlock(n), 'mission');
   add(thinkBlock(n), 'think');
   if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`), 'think');
@@ -423,9 +433,53 @@ function renderSession(n, sub) {
     ${SESSIONS[nextN] && sessionOpen(nextN) ? `<a class="btn" href="#/s/${nextN}">${nextN}차시 →</a>` : ''}</div>`));
   app.replaceChildren(el);
   window.scrollTo(0, 0);
+  watchClass(el, n);
   if (pendingScroll && pendingScroll.n === n) { const k = pendingScroll.k; pendingScroll = null; setTimeout(() => scrollToStep(k), 50); }
   if (preview && !present) watchTeacherScroll(el, n);
   if (present) markPresent();
+}
+
+// 반 친구들의 퀴즈 답·생각·카드를 실시간으로 보여 주기
+function watchClass(el, n) {
+  stopWatchers.push(db.watch('responses', (rows) => {
+    if (!document.body.contains(el)) return;
+    const mine = db.currentUser()?.uid;
+    const rs = rows.filter((r) => Number(r.session) === n);
+    el.querySelectorAll('.quiz[data-qid]').forEach((qEl) => {
+      const qid = qEl.dataset.qid;
+      const list = rs.filter((r) => r.key === qid);
+      const dist = qEl.querySelector('.dist');
+      const answered = present || list.some((r) => r.uid === mine) || qEl.querySelector('.choice.right');
+      if (!list.length || !answered) { dist.hidden = !present; dist.innerHTML = present ? '<p class="muted">아직 응답이 없어요</p>' : ''; return; }
+      const choices = [...qEl.querySelectorAll('.choice')].map((b) => b.textContent);
+      const counts = choices.map((_, i) => list.filter((r) => r.picked === i).length);
+      const max = Math.max(1, ...counts);
+      const revealed = !!qEl.querySelector('.choice.right');
+      const ans = Number(qEl.dataset.answer);
+      const right = list.filter((r) => r.right).length;
+      dist.hidden = false;
+      dist.innerHTML = `<p class="dist-title">📊 우리 반 ${list.length}명 응답${revealed ? ` · 정답률 ${Math.round(right / list.length * 100)}%` : ''}</p>` +
+        choices.map((c, i) => `<div class="dist-row ${revealed && i === ans ? 'ok' : ''}"><span class="dl">${esc(c)}</span><span class="db"><i style="width:${counts[i] / max * 100}%"></i></span><b>${counts[i]}</b></div>`).join('');
+    });
+    const wall = el.querySelector('.think-wall');
+    if (wall) {
+      const th = rs.filter((r) => r.key === 'think' && r.text).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      el.querySelector('.wall-count').textContent = th.length ? `${th.length}명` : '';
+      if (th.length) wall.replaceChildren(...th.map((r) => h(`<div class="sticky ${r.uid === mine ? 'mine' : ''}"><p>${esc(r.text)}</p><span>${esc(r.num)}번 ${esc(r.nick || '')}</span></div>`)));
+    }
+  }));
+  const strip = el.querySelector('.class-cards .cards');
+  if (strip) stopWatchers.push(db.watch('cards', (rows) => {
+    if (!document.body.contains(el)) return;
+    const list = rows.filter((c) => Number(c.session) === n).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40);
+    if (!list.length) return;
+    strip.replaceChildren(...list.map((c) => {
+      const cv = document.createElement('canvas');
+      drawCard(cv, parseCard(c.text), { session: c.session, author: `${c.num}번 ${c.nick}` });
+      cv.className = 'thumb';
+      return cv;
+    }));
+  }));
 }
 
 function thinkBlock(n) {
@@ -434,8 +488,16 @@ function thinkBlock(n) {
   const pr = localProgress(n);
   const el = h(`<section class="card think"><h2>🤔 생각해 보기</h2><p class="q">${esc(s.think)}</p>
     <textarea rows="3" placeholder="내 생각을 한두 줄로 써 보세요">${esc(pr.think || '')}</textarea>
-    <button class="btn small">저장</button></section>`);
-  el.querySelector('button').onclick = () => { saveProgress(n, { think: el.querySelector('textarea').value.slice(0, 500) }); toast('저장했어요'); };
+    <button class="btn small">저장</button>
+    <h3 class="wall-title">💬 우리 반 생각 <span class="muted wall-count"></span></h3>
+    <div class="think-wall"><p class="muted">아직 아무도 안 썼어요. 첫 번째로 써 보세요!</p></div></section>`);
+  if (present) { el.querySelector('textarea').hidden = true; el.querySelector('button').hidden = true; }
+  el.querySelector('button').onclick = () => {
+    const text = el.querySelector('textarea').value.trim().slice(0, 500);
+    saveProgress(n, { think: text });
+    if (text) saveResponse(n, 'think', { text });
+    toast('저장했어요. 우리 반 생각에 올라가요!');
+  };
   return el;
 }
 

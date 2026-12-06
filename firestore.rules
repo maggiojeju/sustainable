@@ -41,6 +41,13 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
+    // 퀴즈 답·생각 나누기 (반 친구끼리 보기): 문서 이름 = 학생uid_차시_항목
+    match /responses/{id} {
+      allow read: if signedIn();
+      allow create, update: if mine() && id.matches(request.auth.uid + '_.+') && small('text', 600);
+      allow delete: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
     // 카드 갤러리
     match /cards/{id} {
       allow read: if signedIn();
