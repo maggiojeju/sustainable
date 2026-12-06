@@ -1,7 +1,7 @@
-import * as db from './db.js?v=22';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=22';
-import { createRunner } from './runner.js?v=22';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=22';
+import * as db from './db.js?v=23';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=23';
+import { createRunner } from './runner.js?v=23';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=23';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -800,6 +800,19 @@ function markPresent() {
   secs.forEach((x) => x.classList.toggle('pv-on', x.dataset.step === key));
   const lab = document.querySelector('.present-bar .pb-label');
   if (lab) lab.textContent = `${n}차시 ${SESSIONS[n]?.title || ''} · ${stepLabel(n, k)}`;
+  const op = document.querySelector('.present-bar .pb-open');
+  if (op) {
+    const cs = Number(config.currentSession) || 1, ck = config.currentStep || stepsOf(cs)[0];
+    const ahead = stepPos(cs, ck) > stepPos(n, k);
+    op.innerHTML = `학생에게 열림: ${cs}차시 ${esc(stepLabel(cs, ck))}${ahead ? ' <button class="btn small warn pb-lock">🔒 여기까지만 열기</button>' : ''}`;
+    op.classList.toggle('ahead', ahead);
+    const lb = op.querySelector('.pb-lock');
+    if (lb) lb.onclick = async () => {
+      const patch = { currentSession: n, currentStep: k, currentDay: dayOfSession(n) };
+      Object.assign(config, patch); markPresent();
+      try { await db.setDoc('config', 'app', patch); toast('지금 화면 뒤는 학생에게 잠갔어요'); } catch (e) { toast('잠그기 실패: ' + e.message); }
+    };
+  }
   window.scrollTo(0, 0);
 }
 async function presentMove(d) {
@@ -820,7 +833,8 @@ function setupPresent() {
     ${canControl ? '<button class="btn ghost pb-prev" title="← 키">◀</button>' : ''}
     <span class="pb-label"></span>
     ${canControl ? '<button class="btn pb-next" title="→ 또는 스페이스">▶</button>' : '<span class="muted">선생님 화면을 따라가요</span>'}
-    <button class="btn ghost pb-full" title="F 키">⛶ 전체 화면</button></div>`);
+    <button class="btn ghost pb-full" title="F 키">⛶ 전체 화면</button>
+    ${canControl ? '<span class="pb-open muted"></span>' : ''}</div>`);
   document.body.appendChild(bar);
   bar.querySelector('.pb-full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
   if (canControl) {
@@ -843,9 +857,10 @@ function sendView(n, k) {
   clearTimeout(sendTimer);
   sendTimer = setTimeout(async () => {
     lastSent = key;
-    const patch = { viewSession: n, viewStep: k, viewAt: Date.now() };
+    // 미리보기에서 스크롤만 했다고 단계가 열리면 안 됨: 열린 범위 안에서만 학생 화면을 옮김
     const cur = stepPos(config.currentSession || 1, config.currentStep || stepsOf(config.currentSession || 1)[0]);
-    if (stepPos(n, k) > cur) Object.assign(patch, { currentSession: n, currentStep: k, currentDay: dayOfSession(n) });
+    if (stepPos(n, k) > cur) return;
+    const patch = { viewSession: n, viewStep: k, viewAt: Date.now() };
     try { await db.setDoc('config', 'app', patch); } catch (e) { toast('학생 화면 맞추기 실패: ' + e.message); }
   }, 700);
 }
@@ -907,6 +922,7 @@ async function start() {
     if (first) { if ((!preview || present) && config.viewSession && (present || Date.now() - (config.viewAt || 0) < 3 * 3600 * 1000)) followView(); else route(); return; }
     if (config.viewAt && config.viewAt !== prevViewAt && (!preview || present)) { followView(); return; }
     onPaceChange(prevSession, prevStep);
+    if (present) markPresent();
   });
   window.addEventListener('hashchange', route);
 }

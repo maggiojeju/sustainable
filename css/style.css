@@ -234,3 +234,6 @@ body.present .timeline li { grid-template-columns: 200px 1fr; }
 .th-clue:not(.open) b::after { content: ' 👆 눌러서 보기'; font-weight: 400; color: #999; }
 .th-starter { margin-top: 8px; border: 0; background: #ede7ff; color: #4b3a99; border-radius: 10px; padding: 7px 10px; cursor: pointer; font: inherit; text-align: left; }
 .th-starter span { font-weight: 600; }
+.present-bar .pb-open { font-size: .85rem; display: flex; align-items: center; gap: 8px; }
+.present-bar .pb-open.ahead { color: #a05a00; font-weight: 600; }
+.btn.warn { background: #ffb347; color: #4a2a00; }
