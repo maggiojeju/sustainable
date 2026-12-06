@@ -1,7 +1,7 @@
-import * as db from './db.js?v=17';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=17';
-import { createRunner } from './runner.js?v=17';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=17';
+import * as db from './db.js?v=18';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=18';
+import { createRunner } from './runner.js?v=18';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=18';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -171,7 +171,7 @@ function learnBlock(session, stage, after = false) {
   cards.forEach((c) => wrap.appendChild(h(`<section class="card learn"><h2>📖 알아보기: ${esc(c.title)}</h2>
     ${c.intro ? `<p class="learn-intro">${esc(c.intro)}</p>` : ''}
     ${c.timeline ? `<ol class="timeline">${c.timeline.map(([y, t, d]) => `<li><span class="tl-year">${esc(y)}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></li>`).join('')}</ol>` : ''}
-    ${c.compare ? `<h3>${esc(c.compare.title)}</h3><div class="compare"><div><b>${esc(c.compare.left[0])}</b><pre class="code-view">${esc(c.compare.left[1])}</pre></div><div><b>${esc(c.compare.right[0])}</b><pre class="code-view">${esc(c.compare.right[1])}</pre></div></div>` : ''}
+    ${c.compare ? `<h3>${esc(c.compare.title)}</h3><div class="compare" style="grid-template-columns: repeat(${c.compare.cols.length}, 1fr)">${c.compare.cols.map(([name, code]) => `<div><b>${esc(name)}</b><pre class="code-view">${esc(code)}</pre></div>`).join('')}</div>` : ''}
     <div class="learn-grid">${c.items.map(([icon, name, text]) => `<div class="learn-item"><div class="li-icon">${icon}</div><b>${esc(name)}</b><p>${esc(text)}</p></div>`).join('')}</div>
     ${c.fun ? `<p class="learn-fun">💬 ${esc(c.fun)}</p>` : ''}</section>`)));
   return wrap;
