@@ -1,7 +1,7 @@
-import * as db from './db.js?v=2';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel } from './content.js?v=2';
-import { createRunner } from './runner.js?v=2';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=2';
+import * as db from './db.js?v=3';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, stepsOf, stepLabel } from './content.js?v=3';
+import { createRunner } from './runner.js?v=3';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=3';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -89,9 +89,10 @@ function ensureProfile() {
 
 function renderTopbar() {
   const p = profile();
-  document.getElementById('who').innerHTML = p.num
+  const pv = preview ? '<a class="chip warn" href="?student" title="잠금을 적용해 학생처럼 보기">교사 미리보기 (잠금 없음) · 학생처럼 보기</a> ' : '';
+  document.getElementById('who').innerHTML = pv + (p.num
     ? `<button class="chip" id="who-btn">${esc(p.num)}번 · ${esc(p.nick)}</button>`
-    : '<button class="chip" id="who-btn">번호 입력</button>';
+    : '<button class="chip" id="who-btn">번호 입력</button>');
   document.getElementById('who-btn').onclick = () => { saveProfile({}); ensureProfile(); };
   document.getElementById('offline-flag').hidden = !db.offline;
 }
@@ -566,9 +567,8 @@ function onPaceChange(prevSession, prevStep) {
 async function start() {
   app.innerHTML = '<p class="muted">불러오는 중…</p>';
   const u = await db.init();
-  preview = !!(u && !u.isAnonymous);
+  preview = !!(u && !u.isAnonymous) && !new URLSearchParams(location.search).has('student');
   renderTopbar();
-  if (preview) { const b = document.getElementById('who'); b.insertAdjacentHTML('afterbegin', '<span class="chip warn">교사 미리보기 (잠금 없음)</span> '); }
   db.watchDoc('config', 'app', (c) => {
     const first = !config.__loaded;
     const prevSession = curSession();
