@@ -410,6 +410,7 @@ boss_hp = 200
 turn = 0
 combo = 0
 rage = False
+last = 0
 game.start(f"{name}의 쓰레기섬 탈출")
 game.monster("페트라곤", boss_hp)      # ✏️ 몬스터: 페트라곤, 캔고블린, 비닐유령
 game.my_hp(my_hp)
@@ -419,7 +420,10 @@ print("⏱ 7초 안에 맞혀야 공격이 들어간다!")
 while boss_hp > 0 and my_hp > 0:
     turn = turn + 1
     print(f"[{turn}턴] 보스 HP {boss_hp}   내 HP " + "♥" * my_hp)
-    q = random.randint(1, 6)
+    q = random.randint(1, 10)
+    while q == last:          # 바로 앞 문제와 같으면 다시 뽑기
+        q = random.randint(1, 10)
+    last = q
     # ✏️ 아래 문제와 정답(right)을 우리 조가 조사한 내용으로 바꿔 보세요
     if q == 1:
         question = "치킨 뼈는? (1 음식물 / 2 종량제 봉투 / 3 플라스틱): "
@@ -436,6 +440,18 @@ while boss_hp > 0 and my_hp > 0:
     elif q == 5:
         question = "우유팩은? (1 일반 종이와 함께 / 2 종량제 봉투 / 3 종이팩 따로): "
         right = "3"
+    elif q == 6:
+        question = "달걀 껍데기는? (1 음식물 / 2 종량제 봉투 / 3 종이류): "
+        right = "2"
+    elif q == 7:
+        question = "기름이 묻은 피자 상자는? (1 종이류 / 2 음식물 / 3 종량제 봉투): "
+        right = "3"
+    elif q == 8:
+        question = "깨진 유리컵은? (1 신문지에 싸서 종량제 봉투 / 2 유리병류 / 3 플라스틱): "
+        right = "1"
+    elif q == 9:
+        question = "다 마신 투명 생수병은? (1 라벨째 플라스틱 / 2 라벨 떼고 찌그러뜨려 투명 페트병 / 3 종량제 봉투): "
+        right = "2"
     else:
         question = "태평양 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): "
         right = "2"
