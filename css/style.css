@@ -226,3 +226,11 @@ body.present .timeline li { grid-template-columns: 200px 1fr; }
 .top5-card { background: linear-gradient(135deg, #fff7d6, #ffe9a8); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .top5-card .medal { font-size: 2rem; }
 .part-table td, .part-table th { text-align: center; }
+.think-help { background: #fffbea; border: 1px dashed #e7c75a; border-radius: 12px; padding: 10px 12px; margin: 8px 0 10px; }
+.th-intro { margin: 0 0 8px; }
+.th-clues { display: flex; flex-direction: column; gap: 6px; }
+.th-clue { text-align: left; border: 1px solid #f0d98a; background: #fff; border-radius: 10px; padding: 7px 10px; cursor: pointer; font: inherit; }
+.th-clue b { color: #a26b00; font-size: .85em; margin-right: 6px; }
+.th-clue:not(.open) b::after { content: ' 👆 눌러서 보기'; font-weight: 400; color: #999; }
+.th-starter { margin-top: 8px; border: 0; background: #ede7ff; color: #4b3a99; border-radius: 10px; padding: 7px 10px; cursor: pointer; font: inherit; text-align: left; }
+.th-starter span { font-weight: 600; }

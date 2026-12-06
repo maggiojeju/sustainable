@@ -1,7 +1,7 @@
-import * as db from './db.js?v=21';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=21';
-import { createRunner } from './runner.js?v=21';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=21';
+import * as db from './db.js?v=22';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=22';
+import { createRunner } from './runner.js?v=22';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=22';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -597,15 +597,24 @@ function thinkBlock(n) {
   const s = SESSIONS[n];
   if (!s.think) return null;
   const pr = localProgress(n);
+  const help = THINK_HELP[n];
   const el = h(`<section class="card think"><h2>🤔 생각해 보기</h2><p class="q">${esc(s.think)}</p>
+    ${help ? `<div class="think-help"><p class="th-intro">💡 ${esc(help.intro)}</p>
+      <div class="th-clues">${help.clues.map((c, i) => `<button type="button" class="th-clue" data-i="${i}"><b>떠올릴 거리 ${i + 1}</b><span hidden>${esc(c)}</span></button>`).join('')}</div>
+      ${help.starter ? `<button type="button" class="th-starter">✍️ 문장 시작 넣기: <span>${esc(help.starter)}</span></button>` : ''}</div>` : ''}
     <textarea rows="3" placeholder="내 생각을 한두 줄로 써 보세요">${esc(pr.think || '')}</textarea>
-    <button class="btn small">저장</button>
+    <button class="btn small save-think">저장</button>
     ${s.watch ? `<a class="watch-link" href="${esc(s.watch.url)}" target="_blank" rel="noopener">🎬 <span><b>${esc(s.watch.title)}</b><small>${esc(s.watch.note || '')}</small></span></a>` : ''}
     <h3 class="wall-title">💬 우리 반 생각 <span class="muted wall-count"></span></h3>
     <div class="think-wall"><p class="muted">아직 아무도 안 썼어요. 첫 번째로 써 보세요!</p></div></section>`);
-  if (present) { el.querySelector('textarea').hidden = true; el.querySelector('button').hidden = true; }
-  el.querySelector('button').onclick = () => {
+  el.querySelectorAll('.th-clue').forEach((b) => { b.onclick = () => { b.querySelector('span').hidden = false; b.classList.add('open'); }; });
+  const ta = el.querySelector('textarea');
+  const st = el.querySelector('.th-starter');
+  if (st) st.onclick = () => { if (!ta.value.trim()) ta.value = help.starter; ta.focus(); const k = ta.value.indexOf('___'); if (k >= 0) ta.setSelectionRange(k, k + 3); };
+  if (present) { ta.hidden = true; el.querySelector('.save-think').hidden = true; if (st) st.hidden = true; }
+  el.querySelector('.save-think').onclick = () => {
     const text = el.querySelector('textarea').value.trim().slice(0, 500);
+    if (text.includes('___')) { toast('___ 빈칸을 내 생각으로 채워 주세요!'); return; }
     saveProgress(n, { think: text });
     if (text) saveResponse(n, 'think', { text });
     toast('저장했어요. 우리 반 생각에 올라가요!');
