@@ -1,7 +1,7 @@
-import * as db from './db.js?v=12';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=12';
-import { createRunner } from './runner.js?v=12';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=12';
+import * as db from './db.js?v=13';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=13';
+import { createRunner } from './runner.js?v=13';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=13';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -164,12 +164,14 @@ function pollBlock(session, stage) {
   return wrap;
 }
 
-function learnBlock(session, stage) {
-  const cards = (LEARN[session] || []).filter((x) => x.stage === stage);
+function learnBlock(session, stage, after = false) {
+  const cards = (LEARN[session] || []).filter((x) => x.stage === stage && !!x.after === after);
   if (!cards.length) return null;
   const wrap = h('<div class="learn-group"></div>');
   cards.forEach((c) => wrap.appendChild(h(`<section class="card learn"><h2>📖 알아보기: ${esc(c.title)}</h2>
     ${c.intro ? `<p class="learn-intro">${esc(c.intro)}</p>` : ''}
+    ${c.timeline ? `<ol class="timeline">${c.timeline.map(([y, t, d]) => `<li><span class="tl-year">${esc(y)}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></li>`).join('')}</ol>` : ''}
+    ${c.compare ? `<h3>${esc(c.compare.title)}</h3><div class="compare"><div><b>${esc(c.compare.left[0])}</b><pre class="code-view">${esc(c.compare.left[1])}</pre></div><div><b>${esc(c.compare.right[0])}</b><pre class="code-view">${esc(c.compare.right[1])}</pre></div></div>` : ''}
     <div class="learn-grid">${c.items.map(([icon, name, text]) => `<div class="learn-item"><div class="li-icon">${icon}</div><b>${esc(name)}</b><p>${esc(text)}</p></div>`).join('')}</div>
     ${c.fun ? `<p class="learn-fun">💬 ${esc(c.fun)}</p>` : ''}</section>`)));
   return wrap;
@@ -508,6 +510,7 @@ function renderSession(n, sub) {
   add(pollBlock(n, 'warm'), 'warm');
   add(learnBlock(n, 'warm'), 'warm');
   add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'), 'warm');
+  add(learnBlock(n, 'warm', true), 'warm');
   add(h(`<section class="card learnx"><h2>📘 LearnX 실습</h2><p>${esc(s.learnx)}</p>
     <a class="btn" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`), 'learnx');
   add(learnBlock(n, 'mid'), 'mid');
