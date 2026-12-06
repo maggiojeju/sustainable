@@ -581,3 +581,92 @@ export function dayOfSession(n) { return (DAYS.find((d) => d.sessions.includes(N
 
 // 예전 버전 미션 코드 (학생 브라우저에 남아 있으면 새 코드로 바꿔 주기 위해)
 export const OLD_STARTERS = {"6": ["for i in range(___):\n    print(\"게임 로딩 중 \" + \"■\" * (i + 1) + \"□\" * (9 - i))\n\nboss_hp = 10\nwhile boss_hp > 0:\n    print(\"페트라곤 HP \" + \"█\" * boss_hp + \"░\" * (10 - boss_hp))\n    input(\"엔터를 눌러 공격!\")\n    boss_hp = ___            # 한 번 때릴 때마다 HP가 줄어야 해요\nprint(\"페트라곤을 쓰러뜨렸다!\")"], "7": ["my_hp = 3\nanswer = input(\"페트라곤의 공격! 치킨 뼈는? (1 음식물 / 2 종량제 봉투): \")\nif answer == \"2\":\n    print(\"반사 성공! 페트라곤에게 30 데미지\")\nelif ___:\n    my_hp = my_hp - 1\n    print(f\"으악! 뼈는 음식물이 아니다. 남은 HP {my_hp}\")\n___:\n    print(\"버튼을 잘못 눌렀다! 턴을 넘긴다\")"], "10": ["name = input(\"용사 이름: \")\nmy_hp = 3\nboss_hp = 100\nturn = 0\nprint(f\"===== {name}의 쓰레기섬 탈출 =====\")\nwhile boss_hp > 0 and my_hp > 0:\n    turn = turn + 1\n    print(f\"[{turn}턴] 보스 \" + \"█\" * (boss_hp // 10) + f\" {boss_hp}   내 HP \" + \"♥\" * my_hp)\n    if turn % 3 == 1:\n        answer = input(\"보스: 치킨 뼈는 어디에 버릴까? (1 음식물 / 2 종량제 봉투): \")\n        right = \"2\"\n    elif turn % 3 == 2:\n        answer = input(\"보스: 영수증은? (1 종량제 봉투 / 2 종이류): \")\n        right = \"1\"\n    else:\n        answer = input(\"보스: 쓰레기섬은 걸어 다닐 수 있다? (1 O / 2 X): \")\n        right = \"2\"\n    if answer == right:\n        boss_hp = boss_hp - 40\n        print(\"명중! 보스에게 40 데미지!\")\n    else:\n        my_hp = my_hp - 1\n        print(\"틀렸다! 보스의 반격!\")\nif boss_hp <= 0:\n    print(f\"{name}, 쓰레기섬 탈출 성공!\")\nelse:\n    print(\"GAME OVER... 다시 도전?\")\nprint(f\"RESULT|{name}|{turn}턴|남은 HP {my_hp}\")"]};
+
+// 버그 잡기 미션: AI가 짜 준 코드인데 뭔가 이상하다!
+export const DEBUG = {
+  2: {
+    title: "보스 소개 화면이 이상해",
+    bugs: 3,
+    code: `name = "페트라곤"
+hp = 100
+attack = 25
+print("보스 등장: {name}")
+print(f"체력: {HP}")
+print("공격력:" attack)`,
+    expected: "보스 등장: 페트라곤\n체력: 100\n공격력: 25",
+    check: { out: ['보스 등장: 페트라곤', '체력: 100', '공격력: ?25'], outNot: ['\\{name\\}'] },
+    hints: ["오류 메시지가 가리키는 줄부터 고쳐요. 쉼표(,)가 빠진 곳은?", "변수 이름은 대문자와 소문자를 구별해요. hp와 HP는 다른 변수!", "{name}이 그대로 보인다면 따옴표 앞에 무엇이 빠졌을까?"],
+  },
+  3: {
+    title: "매점 계산기가 돈을 잘못 계산해",
+    bugs: 3,
+    code: `price = 1500
+count = 3
+total = price + count
+print(f"합계: {total}원")
+money = 5000
+print(f"거스름돈: {total - money}원")
+print(f"과자 10개를 4명이 나누면 {10 / 4}개씩, {10 // 4}개 남음")`,
+    expected: "합계: 4500원\n거스름돈: 500원\n과자 10개를 4명이 나누면 2개씩, 2개 남음",
+    check: { out: ['합계: 4500원', '거스름돈: 500원', '2개씩, 2개 남음'] },
+    hints: ["1500원짜리 3개면 더하기일까 곱하기일까?", "거스름돈은 (낸 돈 - 합계)", "나누어 주는 개수는 몫(//), 남는 개수는 나머지(%)"],
+  },
+  4: {
+    title: "나이 계산기가 오류를 내",
+    bugs: 2,
+    code: `age = input("지금 나이: ")
+print(f"10년 뒤 나이: {age + 10}")
+power = input("공격력: ")
+buff = input("버프: ")
+print(f"총 공격력: {power + buff}")`,
+    expected: "지금 나이: 15\n10년 뒤 나이: 25\n공격력: 20\n버프: 5\n총 공격력: 25   ← 205가 나오면 아직 버그!",
+    check: { out: ['10년 뒤 나이: \\d+', '총 공격력: \\d+'], codeMin: { 'int': 3 } },
+    hints: ["input()으로 받은 값은 항상 문자열(str)이에요.", "\"20\" + \"5\"는 \"205\". 숫자로 더하려면?", "int(input(\"...\")) 처럼 받자마자 바꿀 수 있어요."],
+  },
+  5: {
+    title: "약점 스캐너가 거짓말을 해",
+    bugs: 3,
+    code: `hp = 30
+weak = "불"
+print(f"HP가 30 이상인가? {hp > 30}")
+print(f"HP가 딱 30인가? {hp = 30}")
+print(f"약점이 물이고 HP가 50 이하면 공격 기회! {weak == '물' or hp <= 50}")`,
+    expected: "HP가 30 이상인가? True\nHP가 딱 30인가? True\n약점이 물이고 HP가 50 이하면 공격 기회! False",
+    check: { out: ['30 이상인가\\? True', '딱 30인가\\? True', '공격 기회! False'] },
+    hints: ["\"같다\"는 = 하나가 아니라 == 두 개!", "\"이상\"은 30도 포함해요. > 와 >= 의 차이는?", "\"~이고\"는 둘 다 맞아야 해요. or 일까 and 일까?"],
+  },
+  6: {
+    title: "쓰레기 줍기 로봇이 멈추지 않아",
+    bugs: 3,
+    code: `for i in range(1, 5):
+    print(f"{i}번째 쓰레기 줍기")
+    print("줍기 끝!")
+
+hp = 10
+while hp > 0:
+    print(f"보스 HP {hp}")
+    hp - 3
+print("보스 격파!")`,
+    expected: "1번째 쓰레기 줍기\n2번째 쓰레기 줍기\n3번째 쓰레기 줍기\n4번째 쓰레기 줍기\n5번째 쓰레기 줍기\n줍기 끝!\n보스 HP 10\n보스 HP 7\n보스 HP 4\n보스 HP 1\n보스 격파!",
+    check: { out: ['5번째 쓰레기 줍기', '보스 HP 1\\b', '보스 격파'], outNot: ['6번째', '줍기 끝![\\s\\S]*줍기 끝!', '보스 HP -'] },
+    hints: ["range(1, 5)는 1, 2, 3, 4까지만이에요.", "\"줍기 끝!\"이 여러 번 나온다면 들여쓰기를 확인!", "무한 반복이면 [■ 멈추기]. hp - 3 은 계산만 하고 hp를 바꾸지 않아요."],
+  },
+  7: {
+    title: "등급 판정기가 95점을 B라고 해",
+    bugs: 3,
+    code: `score = 95
+if score >= 70:
+    print("B등급")
+elif score >= 90:
+    print("A등급")
+else
+    print("다시 도전")
+
+answer = "2"
+if answer = "2":
+    print("정답! 보스에게 반격!")`,
+    expected: "A등급\n정답! 보스에게 반격!",
+    check: { out: ['A등급', '정답!'], outNot: ['B등급'] },
+    hints: ["else 뒤에도 콜론(:)이 필요해요.", "if 안에서 \"같다\"는 ==", "if-elif는 위에서부터 처음 맞는 하나만 실행해요. 95점은 70 이상에도 맞으니 조건 순서를 바꿔 볼까요?"],
+  },
+};

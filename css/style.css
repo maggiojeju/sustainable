@@ -194,3 +194,6 @@ body.present .learn-grid { grid-template-columns: repeat(auto-fill, minmax(260px
 body.present .think-wall { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 body.present .dist-row { font-size: 1.1rem; }
 body.present .dist-row .db { height: 24px; }
+.card.debug { border: 2px dashed #ef8a3c; }
+.card.debug h2 { color: #c2410c; }
+.expected summary { cursor: pointer; font-weight: 700; margin: 6px 0; }

@@ -1,5 +1,5 @@
-import * as db from './db.js?v=10';
-import { SESSIONS } from './content.js?v=10';
+import * as db from './db.js?v=11';
+import { SESSIONS } from './content.js?v=11';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -54,8 +54,8 @@ function draw() {
       const p = byNum.get(`${num}_${n}`);
       if (!p) return '<td></td>';
       nick = p.nick || nick;
-      total += (p.quizScore || 0) + (p.missionDone ? 3 : 0);
-      return `<td class="${p.missionDone ? 'done' : ''}">${p.missionDone ? '✅' : ''}${p.quizTotal ? `<small>${p.quizScore}/${p.quizTotal}</small>` : ''}</td>`;
+      total += (p.quizScore || 0) + (p.missionDone ? 3 : 0) + (p.debugDone ? 2 : 0);
+      return `<td class="${p.missionDone ? 'done' : ''}">${p.missionDone ? '✅' : ''}${p.debugDone ? '🐞' : ''}${p.quizTotal ? `<small>${p.quizScore}/${p.quizTotal}</small>` : ''}</td>`;
     }).join('');
     if (!nick) nick = (state.students.find((s) => s.num === num) || {}).nick || '';
     tb.insertAdjacentHTML('beforeend', `<tr><td>${num}</td><td>${esc(nick)}</td>${cells}<td><b>${total}</b></td></tr>`);

@@ -1,7 +1,7 @@
-import * as db from './db.js?v=10';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=10';
-import { createRunner } from './runner.js?v=10';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=10';
+import * as db from './db.js?v=11';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=11';
+import { createRunner } from './runner.js?v=11';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=11';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -192,6 +192,54 @@ function missionProblems(check, out, code) {
   return probs;
 }
 function checkMission(check, out, code) { return missionProblems(check, out, code).length === 0; }
+
+// ---------- 버그 잡기 ----------
+function debugScore(check, out, code) {
+  out = out.replace(/¦/g, '|');
+  const tests = [
+    ...(check.out || []).map((re) => new RegExp(re).test(out)),
+    ...(check.outNot || []).map((re) => !new RegExp(re).test(out)),
+    ...Object.entries(check.codeMin || {}).map(([tok, n]) => (code.match(new RegExp(`\\b${tok}\\b`, 'g')) || []).length >= n),
+  ];
+  return { ok: tests.filter(Boolean).length, total: tests.length };
+}
+function debugBlock(n) {
+  const d = DEBUG[n];
+  if (!d) return null;
+  const prog = localProgress(n);
+  const wrap = h(`<section class="card debug">
+    <h2>🐞 버그 잡기: ${esc(d.title)}</h2>
+    <p class="story">AI가 짜 준 코드인데 뭔가 이상하다! 버그 <b>${d.bugs}개</b>를 찾아서 <b>기대 결과</b>처럼 나오게 고쳐라.</p>
+    <details class="expected" open><summary>🎯 기대 결과</summary><pre class="code-view">${esc(d.expected)}</pre></details>
+    <div class="runner-host"></div>
+    <div class="mission-status ${prog.debugDone ? 'ok' : ''}">${prog.debugDone ? '✅ 버그 전부 잡았다!' : '⬜ ▶ 실행해서 무엇이 이상한지 먼저 확인해 보세요'}</div>
+    <div class="row"><button class="btn hint-btn">💡 힌트</button><button class="btn ghost reset-btn">버그 코드로 되돌리기</button></div>
+    <ol class="hints" hidden></ol></section>`);
+  const key = `dbg:${n}`;
+  const runner = createRunner(wrap.querySelector('.runner-host'), {
+    code: localStorage.getItem(key) || d.code,
+    height: Math.min(360, 40 + d.code.split('\n').length * 21),
+    onOutput: (out, code, isErr) => {
+      const st = wrap.querySelector('.mission-status');
+      const { ok, total } = debugScore(d.check, out, code);
+      const done = !isErr && ok === total;
+      if (done) { st.className = 'mission-status ok'; st.textContent = '✅ 버그 전부 잡았다! AI보다 낫네요 😎'; saveProgress(n, { debugDone: true }); }
+      else if (!localProgress(n).debugDone) st.textContent = isErr ? '⬜ 오류 메시지가 가리키는 줄을 확인해 보세요' : `⬜ 기대 결과와 비교해 보세요. 검사 ${ok} / ${total} 통과`;
+    },
+  });
+  const ta = wrap.querySelector('.code');
+  let t = null;
+  ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => localStorage.setItem(key, ta.value), 400); });
+  let shown = 0;
+  const hintsEl = wrap.querySelector('.hints');
+  wrap.querySelector('.hint-btn').onclick = (e) => {
+    hintsEl.hidden = false;
+    if (shown < d.hints.length) { hintsEl.appendChild(h(`<li>${esc(d.hints[shown])}</li>`)); shown += 1; }
+    if (shown >= d.hints.length) e.target.disabled = true;
+  };
+  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('버그 코드로 되돌릴까요?')) { runner.code = d.code; localStorage.removeItem(key); } };
+  return wrap;
+}
 
 function missionBlock(session) {
   const m = SESSIONS[session].mission;
@@ -424,6 +472,7 @@ function renderSession(n, sub) {
     <a class="btn" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">LearnX 열기 ↗</a></section>`), 'learnx');
   add(learnBlock(n, 'mid'), 'mid');
   add(quizBlock(n, 'mid', '🧩 중간 퀴즈: 결과를 맞혀라'), 'mid');
+  add(debugBlock(n), 'mid');
   add(learnBlock(n, 'mission'), 'mission');
   add(missionBlock(n), 'mission');
   if (s.mission) add(h(`<section class="card class-cards"><h2>🃏 친구들이 만든 카드</h2><div class="cards grid"><p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기] → [갤러리에 올리기]를 눌러 보세요.</p></div></section>`), 'mission');
