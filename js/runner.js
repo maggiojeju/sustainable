@@ -1,5 +1,5 @@
 // 파이썬 실행기: 코드 편집기 + 실행 결과 창 + 입력 칸 (+ turtle·게임 그림판)
-import { createGfx } from './gfx.js?v=33';
+import { createGfx } from './gfx.js?v=34';
 const DEFAULT_PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.27.8/';
 const params = new URLSearchParams(location.search);
 export const PYODIDE_URL = params.get('pyodide') || DEFAULT_PYODIDE;
@@ -118,7 +118,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     runBtn.disabled = true;
     stopBtn.disabled = false;
     status.textContent = '파이썬 준비 중… (처음 한 번은 10초쯤 걸려요)';
-    worker = new Worker(new URL('./py-worker.js?v=33', import.meta.url));
+    worker = new Worker(new URL('./py-worker.js?v=34', import.meta.url));
     const id = runId;
     worker.onmessage = (e) => {
       const m = e.data;
