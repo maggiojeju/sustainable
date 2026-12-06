@@ -1,5 +1,5 @@
-import * as db from './db.js?v=26';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=26';
+import * as db from './db.js?v=27';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=27';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
