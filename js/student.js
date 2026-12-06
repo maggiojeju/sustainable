@@ -1,7 +1,7 @@
-import * as db from './db.js?v=9';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=9';
-import { createRunner } from './runner.js?v=9';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=9';
+import * as db from './db.js?v=10';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=10';
+import { createRunner } from './runner.js?v=10';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=10';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -197,9 +197,15 @@ function missionBlock(session) {
   const m = SESSIONS[session].mission;
   if (!m) return null;
   const prog = localProgress(session);
+  let savedCode = localStorage.getItem(`draft:${session}`) || prog.code || m.starter;
+  const isOld = (OLD_STARTERS[session] || []).some((x) => x.trim() === savedCode.trim());
+  if (isOld) { savedCode = m.starter; localStorage.removeItem(`draft:${session}`); }
+  const firstLine = m.starter.split('\n')[0];
+  const outdated = savedCode !== m.starter && !savedCode.includes(firstLine) && !(m.levelUp && savedCode.includes(m.levelUp.code.split('\n')[0]));
   const wrap = h(`<section class="card mission">
     <h2>🎮 미션: ${esc(m.title)}</h2>
     <p class="story">${esc(m.story)}</p>
+    ${outdated ? '<p class="note newver">🆕 미션 코드가 새 버전으로 바뀌었어요. [처음 코드로]를 누르면 새 코드를 불러와요. (지금 코드는 사라져요)</p>' : ''}
     <div class="runner-host"></div>
     <div class="mission-status ${prog.missionDone ? 'ok' : ''}">${prog.missionDone ? '✅ 미션 클리어!' : '⬜ 아직 미션 진행 중'}</div>
     <div class="row">
@@ -213,7 +219,7 @@ function missionBlock(session) {
     ${m.levelUp ? `<p class="lvl-desc muted" hidden>🔥 Level UP: ${esc(m.levelUp.desc)} 미션 코드로 돌아가려면 [처음 코드로]를 누르세요.</p>` : ''}
   </section>`);
   const runner = createRunner(wrap.querySelector('.runner-host'), {
-    code: localStorage.getItem(`draft:${session}`) || prog.code || m.starter,
+    code: savedCode,
     height: Math.min(520, 40 + m.starter.split('\n').length * 21),
     onOutput: (out, code, isErr) => {
       const done = !isErr && checkMission(m.check, out, code);
