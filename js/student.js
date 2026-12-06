@@ -1,7 +1,7 @@
-import * as db from './db.js?v=32';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=32';
-import { createRunner } from './runner.js?v=32';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=32';
+import * as db from './db.js?v=33';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=33';
+import { createRunner } from './runner.js?v=33';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=33';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1078,6 +1078,27 @@ function onPaceChange(prevSession, prevStep) {
   }
 }
 
+// 교사 화면 '처음으로'를 누르면(config.resetAt) 발표 화면·교사 미리보기에서 연습한 기록을 지움. 학생 기록은 그대로
+async function applyTeacherReset() {
+  if (!(present || preview) || !config.resetAt) return false;
+  if (Number(localStorage.getItem('resetSeen') || 0) >= config.resetAt) return false;
+  Object.keys(localStorage).filter((k) => /^(draft|progress|dbg):/.test(k)).forEach((k) => localStorage.removeItem(k));
+  localStorage.setItem('resetSeen', String(config.resetAt));
+  if (preview && !db.offline) {
+    // 선생님 계정으로 미리보기에서 푼 기록이 대시보드·발표 화면 집계에 섞이지 않게 지움
+    const uid = db.currentUser().uid;
+    const ids = [];
+    Object.keys(SESSIONS).forEach((n) => {
+      ids.push(['progress', `${uid}_${n}`], ['responses', `${uid}_${n}_think`]);
+      (SESSIONS[n].quizzes || []).forEach((_, i) => ids.push(['responses', `${uid}_${n}_q${i}`]));
+      (PYGRAMMAR[n] || []).forEach((_, i) => ids.push(['responses', `${uid}_${n}_pg${i}`]));
+      (POLLS[n] || []).forEach((g) => (g.items || []).forEach((it) => ids.push(['responses', `${uid}_${n}_${it.id}`])));
+    });
+    await Promise.all(ids.map(([c, id]) => db.deleteDoc(c, id).catch(() => {})));
+  }
+  return true;
+}
+
 async function start() {
   app.innerHTML = '<p class="muted">불러오는 중…</p>';
   const u = await db.init();
@@ -1085,7 +1106,7 @@ async function start() {
   preview = !present && !!(u && !u.isAnonymous) && !new URLSearchParams(location.search).has('student');
   if (present) setupPresent();
   renderTopbar();
-  db.watchDoc('config', 'app', (c) => {
+  db.watchDoc('config', 'app', async (c) => {
     const first = !config.__loaded;
     const prevSession = curSession();
     const prevStep = config.currentStep;
@@ -1093,6 +1114,7 @@ async function start() {
     config = { ...(c || {}), __loaded: true };
     bannerEl.hidden = !config.banner;
     bannerEl.textContent = config.banner || '';
+    if (await applyTeacherReset()) { toast('선생님이 처음으로 되돌려서 연습 기록을 지웠어요'); if (!first) { followView(); route(); return; } }
     if (first) { if ((!preview || present) && config.viewSession && (present || Date.now() - (config.viewAt || 0) < 3 * 3600 * 1000)) followView(); else route(); return; }
     if (config.viewAt && config.viewAt !== prevViewAt && (!preview || present)) { followView(); return; }
     onPaceChange(prevSession, prevStep);
