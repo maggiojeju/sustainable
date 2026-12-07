@@ -274,7 +274,7 @@ print("거북이 그림 완성!")` },
   8: {
     title: '생각하는 코드, 조건문 완전 정복',
     period: '3교시',
-    steps: [['warm', '시작 퀴즈'], ['practice', '웹앱 실습'], ['mid', '중간 퀴즈'], ['mission', '미션'], ['codeython', '코드이썬'], ['think', '생각해 보기'], ['exit', '마무리 퀴즈']],
+    steps: [['warm', '시작 퀴즈'], ['practice', '웹앱 실습'], ['mid', '중간 퀴즈'], ['mission', '미션'], ['codeython', '코드이썬'], ['anatomy', '완성작 해부하기'], ['think', '생각해 보기'], ['exit', '마무리 퀴즈']],
     codeython: { stages: '2-2 (레벨 1~3) · 2-3', tips: ['2-2 레벨1: 15번 반복하면서 앞으로 가고, 만약 앞에 폭탄이 있으면 점프! for 안에 if checkFront() == "폭탄": jump()', '2-2 레벨2: 벽을 만나면 어느 쪽으로 돌아야 할까? if checkFront() == "벽": turnRight()', '2-2 레벨3: 폭탄이면 옆으로 돌아서 피하고(turnRight → go → turnLeft), 아니면(else) 그냥 go()', '들여쓰기 두 단계! for 안에 if, if 안에 명령. 엔트리에서 "반복하기" 블록 안에 "만일" 블록을 끼운 것과 똑같아요.'] },
     goal: '선택 구조와 중첩 제어 구조',
     learnx: 'if → if-else → if-elif-else → 중첩 → break → 미션 코드이썬',
@@ -1411,5 +1411,35 @@ export const RESEARCH = {
     { id: 's3', task: '분리배출 안내서를 PDF 파일로만 찾기', need: ['분리배출', 'filetype:\\s*pdf'], answer: '분리배출 안내 filetype:pdf' },
     { id: 's4', task: '"미세플라스틱 신용카드" 팩트체크를 찾는데, 쇼핑 결과는 빼기', need: ['미세플라스틱', '신용카드', '(^|\\s)-쇼핑'], answer: '미세플라스틱 신용카드 팩트체크 -쇼핑' },
     { id: 's5', task: '[도전] 미국 해양대기청(noaa.gov)의 영어 자료에서 "great pacific garbage patch" 찾기', need: ['"great pacific garbage patch"', 'site:\\s*noaa\\.gov'], answer: '"great pacific garbage patch" site:noaa.gov' },
+  ],
+};
+
+// 3교시 끝: 처음에 본 완성작(쓰레기섬 탈출) 코드를 배운 문법으로 해부하기 (12-07 사용자 요청)
+// from/to: 구역의 첫 줄·끝 줄에 들어 있는 글자 (게임 코드가 바뀌어도 줄 번호를 다시 찾음)
+export const ANATOMY = {
+  title: '완성작 해부하기: 1일차에 본 "쓰레기섬 탈출"은 어떻게 생겼을까?',
+  intro: '1일차 1교시에 미리 해 본 완성 게임, 기억나요? 그 116줄짜리 코드를 이제 다 읽을 수 있어요! 출력·변수·연산·입력·비교·반복·조건이 어디에 숨어 있는지 찾아봐요. 5교시에 여러분이 이 코드를 고쳐서 내 게임으로 출시해요.',
+  flow: ['📦 준비: 변수에 값 담기, 이름 입력받기', '🔁 반복: 보스도 나도 살아 있는 동안', '❓ 문제 고르기: if-elif-else 중 하나', '⌨️ 답 입력 + 시간 재기', '⚔️ 판정: 맞으면 공격, 틀리면 반격', '😡 따로 if: 분노 모드 확인', '🏁 반복이 끝나면: 승패와 랭크 출력'],
+  parts: [
+    { from: '# ===== 🎨 꾸미기 구역', to: 'WIN_MSG =', color: '#fff3c4', tag: '변수 (1일차 2교시)', title: '꾸미기 구역 = 변수 상자들',
+      text: '제목, 보스 이름, 체력, 제한 시간이 모두 변수예요. 값만 바꿔도 게임이 달라지는 이유! 대문자 이름은 "게임 내내 바꾸지 않을 설정"이라는 표시로 많이 써요.' },
+    { from: 'name = input(', to: 'print(f"⏱', color: '#e3f2ff', tag: '입력 · 연산 · 출력', title: '게임 준비',
+      text: 'input()으로 이름을 받고, half = boss_hp // 2 로 체력의 절반(몫)을 계산해 둬요. print(f"...{name}...") 은 f-string 출력. game. 으로 시작하는 줄은 웹앱 게임 화면을 그려요.' },
+    { from: 'while boss_hp > 0 and my_hp > 0:', to: 'while boss_hp > 0 and my_hp > 0:', color: '#ffd9d9', tag: '반복 + 조건 + and', title: '게임의 심장: 조건이 붙은 반복',
+      text: '"보스 HP가 0보다 크고 그리고 내 HP도 0보다 큰 동안 반복". 엔트리라면 〈보스HP > 0 그리고 내HP > 0〉 인 동안 반복하기, 또는 〈보스HP ≤ 0 또는 내HP ≤ 0〉 이 될 때까지 반복하기! 둘 중 하나라도 쓰러지면 반복이 끝나요. 아래 4칸 들여 쓴 줄이 모두 한 턴이에요.' },
+    { from: '    turn = turn + 1', to: 'q = deck[', color: '#e8f7e8', tag: '연산 · 나머지 %', title: '턴 세기와 문제 뽑기',
+      text: 'turn = turn + 1 로 턴을 하나씩 늘려요(누적). (turn - 1) % 10 은 나머지라서 0~9를 계속 돌아요. 10턴이 넘으면 처음 문제부터 다시!' },
+    { from: '    if q == 1:', to: 'game.say(question', before: true, color: '#efe6ff', tag: 'if - elif - else', title: '문제 고르기: 10개 중 딱 하나',
+      text: 'q가 1이면 1번 문제, 2면 2번 문제… 동시에 두 문제가 나올 수 없으니까 elif! 마지막 else는 "나머지 모두"(10번). 5교시에 이 문제들을 우리 조 문제로 바꿔요.' },
+    { from: '    start = time.time()', to: '    spent = time.time()', color: '#e3f2ff', tag: '입력 · 연산', title: '답 입력받고 시간 재기',
+      text: '입력 전 시각과 입력 후 시각을 빼면 몇 초 걸렸는지 알 수 있어요. spent = 지금 시각 - 시작 시각' },
+    { from: '    if answer == right and spent <= LIMIT:', to: 'print(f"보스의 반격!', color: '#ffe8d6', tag: 'if - else + and + 중첩', title: '판정: 맞으면 공격, 아니면 반격',
+      text: '정답이고(and) 제한 시간 안이면 공격! 안쪽에 또 if가 있어요(중첩): 5번에 1번 크리티컬, 정답인데 느렸는지, 분노 모드인지. 엔트리의 "만일" 블록 안에 "만일" 블록을 끼운 모양이에요.' },
+    { from: '    if boss_hp > 0 and boss_hp <= half and rage == False:', to: 'print(f"⚠️', color: '#ffd9ef', tag: '따로 쓴 if', title: '분노 모드: 판정과 상관없는 독립 조건',
+      text: '공격이 맞았든 틀렸든 상관없이 매 턴 따로 검사해요. 그래서 위 판정의 elif가 아니라 따로 쓴 if! (엔트리 "벽에 닿으면 튕기기"와 "10점이면 끝"을 따로 쓴 것과 같아요)' },
+    { from: 'if boss_hp <= 0:', to: 'print("GAME OVER', color: '#e8f7e8', tag: '반복이 끝난 다음 + if-elif-else', title: '결과: 들여쓰기가 끝난 곳',
+      text: '줄 앞에 칸이 없죠? 반복이 다 끝난 다음 한 번만 실행돼요. 이겼으면 턴 수와 남은 HP로 랭크 S·A·B를 고르고(elif), 졌으면 F.' },
+    { from: 'print(f"RESULT|', to: 'print(f"RESULT|', color: '#fff3c4', tag: '출력 (f-string)', title: '결과 카드 줄',
+      text: '이 한 줄이 [카드로 만들기]에 쓰이는 결과예요. | 로 칸을 나눠서 이름, 랭크, 턴, HP를 카드에 담아요.' },
   ],
 };
