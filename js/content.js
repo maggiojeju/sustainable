@@ -1219,31 +1219,35 @@ export const PRACTICE = {
     print("사랑해 💌")`,
       tests: [{ out: '사랑해 💌\n사랑해 💌\n사랑해 💌\n사랑해 💌\n사랑해 💌' }],
       code: ['\\bfor\\b'], codeMsg: ['for 반복문을 써야 해요.'],
-      hints: ['range(5)는 0, 1, 2, 3, 4 → 5번 반복해요.', 'for i in range(5):'] },
+      hints: ['range(5)는 0, 1, 2, 3, 4 → 5번 반복해요.', 'for i in range(5):'],
+      answer: 'for i in range(5):\n    print("사랑해 💌")' },
     { id: 'r2', title: '엘리베이터 층 표시', concept: 'range(시작, 끝)',
       story: '엘리베이터가 1층부터 5층까지 올라가며 층을 알려 줘요. 반복할 때마다 i 값이 바뀌는 걸 이용해요.',
       starter: `for i in range(1, ___):    # ✏️ 1층부터 5층까지
     print(f"{i}층입니다. 문이 열립니다")`,
       tests: [{ out: '1층입니다. 문이 열립니다\n2층입니다. 문이 열립니다\n3층입니다. 문이 열립니다\n4층입니다. 문이 열립니다\n5층입니다. 문이 열립니다' }],
       code: ['\\bfor\\b'], codeMsg: ['for 반복문을 써야 해요.'],
-      hints: ['range(1, 5)는 1, 2, 3, 4까지만! 끝 숫자는 포함되지 않아요.', 'for i in range(1, 6):'] },
+      hints: ['range(1, 5)는 1, 2, 3, 4까지만! 끝 숫자는 포함되지 않아요.', 'for i in range(1, 6):'],
+      answer: 'for i in range(1, 6):\n    print(f"{i}층입니다. 문이 열립니다")' },
     { id: 'r3', title: '운동 끝나고 물 마시기', concept: '반복이 끝난 다음 이어서 하기',
       story: '팔굽혀펴기를 3번 하고, 다 끝나면 물을 딱 한 번 마셔요. 그런데 지금 코드는 물을 3번이나 마셔요!',
       starter: `for i in range(3):
     print(f"팔굽혀펴기 {i + 1}회!")
     print("운동 끝! 물 마시기 🥤")   # ✏️ 이 줄은 반복이 다 끝난 뒤 한 번만 나와야 해요`,
       tests: [{ out: '팔굽혀펴기 1회!\n팔굽혀펴기 2회!\n팔굽혀펴기 3회!\n운동 끝! 물 마시기 🥤' }],
-      hints: ['들여쓰기(앞의 칸)가 같은 줄끼리 반복돼요.', '마지막 print 줄의 앞 칸 4개를 지워서 for와 같은 위치로!'] },
+      hints: ['들여쓰기(앞의 칸)가 같은 줄끼리 반복돼요.', '마지막 print 줄의 앞 칸 4개를 지워서 for와 같은 위치로!'],
+      answer: 'for i in range(3):\n    print(f"팔굽혀펴기 {i + 1}회!")\nprint("운동 끝! 물 마시기 🥤")' },
     { id: 'r4', title: '라면 물 끓이기', concept: 'while 조건',
       story: '물 온도가 100도보다 낮은 동안 계속 기다려요. 한 번 기다릴 때마다 20도씩 올라가요.',
       starter: `temp = 20
 while temp ___ 100:          # ✏️ 100도보다 낮은 동안
     print(f"물 온도 {temp}도... 아직이야")
-    temp = ___               # ✏️ 20도씩 올라가요
+    temp = temp + ___        # ✏️ 한 번에 몇 도씩 올라갈까?
 print("보글보글! 라면 투하 🍜")`,
       tests: [{ out: '물 온도 20도... 아직이야\n물 온도 40도... 아직이야\n물 온도 60도... 아직이야\n물 온도 80도... 아직이야\n보글보글! 라면 투하 🍜' }],
       code: ['\\bwhile\\b'], codeMsg: ['while 반복문을 써야 해요.'],
-      hints: ['"낮은 동안"은 < 예요. while temp < 100:', 'temp = temp + 20', '무한 반복이면 [■ 멈추기]를 누르고 temp가 바뀌는지 확인해요.'] },
+      hints: ['"낮은 동안"은 < 예요. while temp < 100:', '20도씩 올라가니까 temp = temp + 20', '무한 반복이면 [■ 멈추기]를 누르고 temp가 바뀌는지 확인해요.'],
+      answer: 'temp = 20\nwhile temp < 100:\n    print(f"물 온도 {temp}도... 아직이야")\n    temp = temp + 20\nprint("보글보글! 라면 투하 🍜")' },
     { id: 'r5', title: '비밀번호 맞힐 때까지', concept: 'while + input',
       story: '비밀번호 1234를 맞힐 때까지 계속 물어보는 금고. 몇 번 틀릴지 모르니까 for보다 while이 어울려요.',
       starter: `pw = ""
@@ -1252,7 +1256,8 @@ while pw ___ "1234":         # ✏️ 비밀번호가 "1234"가 아닌 동안
 print("🔓 문이 열렸다!")`,
       tests: [{ in: ['1234'], out: '🔓 문이 열렸다!', used: 1 }, { in: ['0000', '9999', '1234'], out: '🔓 문이 열렸다!', used: 3 }],
       code: ['\\bwhile\\b'], codeMsg: ['while 반복문을 써야 해요.'],
-      hints: ['"같지 않다"는 != 예요.', 'while pw != "1234":', '채점할 때는 0000, 9999, 1234 처럼 여러 번 넣어 봐요.'] },
+      hints: ['"같지 않다"는 != 예요.', 'while pw != "1234":', '채점할 때는 0000, 9999, 1234 처럼 여러 번 넣어 봐요.'],
+      answer: 'pw = ""\nwhile pw != "1234":\n    pw = input("비밀번호: ")\nprint("🔓 문이 열렸다!")' },
     { id: 'r6', title: '[도전] 용돈 저금통', concept: 'for + 누적',
       story: '매주 3000원씩 10주 동안 저금하면? 반복할 때마다 저금통(total)에 돈이 쌓여요.',
       starter: `total = 0
@@ -1262,18 +1267,20 @@ for week in range(1, 11):
 print(f"🎉 10주 동안 {total}원 모았다!")`,
       tests: [{ out: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((w) => `${w}주차 저금통: ${w * 3000}원`).join('\n') + '\n🎉 10주 동안 30000원 모았다!' }],
       code: ['\\bfor\\b'], codeMsg: ['for 반복문을 써야 해요.'],
-      hints: ['total = total + 3000', '변수에 자기 자신을 더해서 다시 넣는 것을 "누적"이라고 해요.'] },
+      hints: ['total = total + 3000', '변수에 자기 자신을 더해서 다시 넣는 것을 "누적"이라고 해요.'],
+      answer: 'total = 0\nfor week in range(1, 11):\n    total = total + 3000\n    print(f"{week}주차 저금통: {total}원")\nprint(f"🎉 10주 동안 {total}원 모았다!")' },
   ],
   8: [
     { id: 'c1', title: '짝수 판별기', concept: 'if',
       story: '숫자를 넣으면 짝수일 때만 "짝수!"라고 알려 줘요. 홀수면 아무 말 없이 검사만 끝내요.',
       starter: `n = int(input("숫자를 입력하세요: "))
-if ___:                      # ✏️ 짝수일 조건 (나머지 % 를 써 보세요)
+if n % 2 == ___:             # ✏️ 2로 나눈 나머지가 얼마면 짝수일까?
     print(f"{n}은(는) 짝수!")
 print("검사 끝")`,
       tests: [{ in: ['4'], out: '4은(는) 짝수!\n검사 끝' }, { in: ['7'], out: '검사 끝' }, { in: ['10'], out: '10은(는) 짝수!\n검사 끝' }],
       code: ['\\bif\\b'], codeMsg: ['if를 써야 해요.'],
-      hints: ['짝수는 2로 나눈 나머지가 0이에요.', 'if n % 2 == 0:'] },
+      hints: ['짝수는 2로 나눈 나머지가 0이에요.', 'if n % 2 == 0:'],
+      answer: 'n = int(input("숫자를 입력하세요: "))\nif n % 2 == 0:\n    print(f"{n}은(는) 짝수!")\nprint("검사 끝")' },
     { id: 'c2', title: '놀이기구 키 제한', concept: 'if - else',
       story: '키가 130cm 이상이면 롤러코스터 탑승 가능, 아니면 내년에!',
       starter: `height = int(input("키는 몇 cm? "))
@@ -1283,7 +1290,8 @@ ___:                          # ✏️ 아니면
     print("아쉽지만 내년에 다시 와요 🧸")`,
       tests: [{ in: ['130'], out: '탑승 가능! 🎢 꽉 잡으세요' }, { in: ['129'], out: '아쉽지만 내년에 다시 와요 🧸' }, { in: ['152'], out: '탑승 가능! 🎢 꽉 잡으세요' }],
       code: ['\\belse\\s*:'], codeMsg: ['else: 를 써야 해요.'],
-      hints: ['이상은 그 수를 포함하니까 >=', '"아니면"은 else: (조건을 쓰지 않아요)'] },
+      hints: ['이상은 그 수를 포함하니까 >=', '"아니면"은 else: (조건을 쓰지 않아요)'],
+      answer: 'height = int(input("키는 몇 cm? "))\nif height >= 130:\n    print("탑승 가능! 🎢 꽉 잡으세요")\nelse:\n    print("아쉽지만 내년에 다시 와요 🧸")' },
     { id: 'c3', title: '등교 준비 시간', concept: 'if - elif - else',
       story: '등교까지 남은 시간에 따라 할 수 있는 게 달라요. 위에서부터 처음 맞는 하나만 실행돼요.',
       starter: `m = int(input("등교까지 남은 시간(분): "))
@@ -1291,27 +1299,29 @@ if m > 10:
     print("샤워하고 출발 🚿")
 elif m > 5:
     print("머리만 감고 출발 💇")
-elif ___:                     # ✏️ 1분보다 많이 남았으면
+elif m > ___:                 # ✏️ 1분보다 많이 남았으면
     print("세수만 하고 출발 💦")
 else:
     print("그냥 뛰어! 🏃")`,
       tests: [{ in: ['15'], out: '샤워하고 출발 🚿' }, { in: ['10'], out: '머리만 감고 출발 💇' }, { in: ['3'], out: '세수만 하고 출발 💦' }, { in: ['1'], out: '그냥 뛰어! 🏃' }],
       code: ['\\belif\\b'], codeMsg: ['elif를 써야 해요.'],
-      hints: ['1분보다 많이 → m > 1', '10분은 "10보다 크다"가 아니라서 첫 번째가 아닌 두 번째 줄로 가요.'] },
+      hints: ['1분보다 많이 → m > 1', '10분은 "10보다 크다"가 아니라서 첫 번째가 아닌 두 번째 줄로 가요.'],
+      answer: 'm = int(input("등교까지 남은 시간(분): "))\nif m > 10:\n    print("샤워하고 출발 🚿")\nelif m > 5:\n    print("머리만 감고 출발 💇")\nelif m > 1:\n    print("세수만 하고 출발 💦")\nelse:\n    print("그냥 뛰어! 🏃")' },
     { id: 'c4', title: '미세먼지 알리미', concept: 'elif 여러 개 + 이하(<=)',
       story: '미세먼지(PM10) 농도로 등급을 알려 줘요. 기준: 0~30 좋음, 31~80 보통, 81~150 나쁨, 151 이상 매우 나쁨.',
       starter: `pm = int(input("오늘 미세먼지 농도(㎍/㎥): "))
 if pm <= 30:
     print("좋음 😀 운동장 체육 OK")
-elif ___:                    # ✏️ 80 이하면
+elif pm <= ___:              # ✏️ 80 이하면
     print("보통 🙂")
-elif ___:                    # ✏️ 150 이하면
+elif pm <= ___:              # ✏️ 150 이하면
     print("나쁨 😷 마스크 챙기기")
 else:
     print("매우 나쁨 🚫 실내 체육")`,
       tests: [{ in: ['30'], out: '좋음 😀 운동장 체육 OK' }, { in: ['31'], out: '보통 🙂' }, { in: ['80'], out: '보통 🙂' }, { in: ['81'], out: '나쁨 😷 마스크 챙기기' }, { in: ['150'], out: '나쁨 😷 마스크 챙기기' }, { in: ['151'], out: '매우 나쁨 🚫 실내 체육' }],
       code: ['\\belif\\b'], codeMsg: ['elif를 써야 해요.'],
-      hints: ['80 이하 → pm <= 80', '앞에서 30 이하는 이미 걸러졌으니 31~80만 남아요. 그래서 pm <= 80 하나면 충분!', '경계값 80, 81, 150, 151을 직접 넣어 확인해 보세요.'] },
+      hints: ['80 이하 → pm <= 80', '앞에서 30 이하는 이미 걸러졌으니 31~80만 남아요. 그래서 pm <= 80 하나면 충분!', '경계값 80, 81, 150, 151을 직접 넣어 확인해 보세요.'],
+      answer: 'pm = int(input("오늘 미세먼지 농도(㎍/㎥): "))\nif pm <= 30:\n    print("좋음 😀 운동장 체육 OK")\nelif pm <= 80:\n    print("보통 🙂")\nelif pm <= 150:\n    print("나쁨 😷 마스크 챙기기")\nelse:\n    print("매우 나쁨 🚫 실내 체육")' },
     { id: 'c5', title: 'if 나열 vs elif', concept: '엔트리 "만일" 두 개 vs "아니면" 안에 "만일"',
       story: '95점인데 A와 B가 둘 다 나와요! 엔트리에서 "만일" 블록 두 개를 위아래로 붙인 것과 같은 버그. 점수에 맞는 등급 하나만 나오게 고쳐요.',
       starter: `score = int(input("점수: "))
@@ -1323,19 +1333,21 @@ else:
     print("C")`,
       tests: [{ in: ['95'], out: 'A' }, { in: ['85'], out: 'B' }, { in: ['50'], out: 'C' }],
       code: ['\\belif\\b'], codeMsg: ['두 번째 if를 elif로 바꿔 보세요.'],
-      hints: ['먼저 그대로 실행하고 95를 넣어 보세요.', '두 번째 if를 elif로 바꾸면 "앞 조건이 아닐 때만" 검사해요.'] },
+      hints: ['먼저 그대로 실행하고 95를 넣어 보세요.', '두 번째 if를 elif로 바꾸면 "앞 조건이 아닐 때만" 검사해요.'],
+      answer: 'score = int(input("점수: "))\nif score >= 90:\n    print("A")\nelif score >= 80:\n    print("B")\nelse:\n    print("C")' },
     { id: 'c7', title: '프로그래머 남편 ① 남편의 해석', concept: '말을 코드로 옮기기',
       story: '아내: "우유 하나 사 와. 계란 있으면 6개 사 와." 남편은 우유를 6개 사 왔어요! 남편은 "계란이 있으면 → 우유를 6개"로 알아들은 거예요. 남편의 머릿속을 코드로 써 보세요.',
       starter: `egg = input("마트에 계란 있어? (y/n): ")
 milk = 1          # 우유 개수
 egg_buy = 0       # 산 계란 개수
 # ✏️ 남편의 해석: "계란이 있으면 (우유를) 6개 사 와"
-if ___:
-    ___ = 6
+if egg == "___":      # ✏️ 계란이 있다고 대답하면? (y 또는 n)
+    ___ = 6           # ✏️ 남편은 무엇을 6개로 바꿨을까? (milk 또는 egg_buy)
 print(f"우유 {milk}개, 계란 {egg_buy}개 샀다")`,
       tests: [{ in: ['y'], out: '우유 6개, 계란 0개 샀다' }, { in: ['n'], out: '우유 1개, 계란 0개 샀다' }],
       code: ['\\bif\\b'], codeMsg: ['if를 써야 해요.'],
-      hints: ['계란이 있다 → egg == "y"', '남편은 계란이 있으면 우유(milk)를 6으로 바꿔요. milk = 6'] },
+      hints: ['계란이 있다 → egg == "y"', '남편은 계란이 있으면 우유(milk)를 6으로 바꿔요. milk = 6'],
+      answer: 'egg = input("마트에 계란 있어? (y/n): ")\nmilk = 1\negg_buy = 0\nif egg == "y":\n    milk = 6\nprint(f"우유 {milk}개, 계란 {egg_buy}개 샀다")' },
     { id: 'c8', title: '프로그래머 남편 ② 아내의 뜻으로 고치기', concept: '조건문 고치기',
       story: '이번엔 아내가 말한 진짜 뜻대로! 우유는 계란과 상관없이 늘 1개, 계란이 있으면 계란을 6개 사 와요. 남편 코드의 노란 줄을 고쳐 보세요.',
       starter: `egg = input("마트에 계란 있어? (y/n): ")
@@ -1346,17 +1358,19 @@ if egg == "y":
 print(f"우유 {milk}개, 계란 {egg_buy}개 샀다")`,
       tests: [{ in: ['y'], out: '우유 1개, 계란 6개 샀다' }, { in: ['n'], out: '우유 1개, 계란 0개 샀다' }],
       code: ['\\bif\\b'], codeMsg: ['if를 써야 해요.'],
-      hints: ['6개를 사는 건 우유가 아니라 계란(egg_buy)이에요.', 'egg_buy = 6', '말이 애매하면 코드도 틀려요. 그래서 프로그래밍 언어는 뜻이 하나뿐이게 만들어졌어요!'] },
+      hints: ['6개를 사는 건 우유가 아니라 계란(egg_buy)이에요.', 'egg_buy = 6', '말이 애매하면 코드도 틀려요. 그래서 프로그래밍 언어는 뜻이 하나뿐이게 만들어졌어요!'],
+      answer: 'egg = input("마트에 계란 있어? (y/n): ")\nmilk = 1\negg_buy = 0\nif egg == "y":\n    egg_buy = 6\nprint(f"우유 {milk}개, 계란 {egg_buy}개 샀다")' },
     { id: 'c6', title: '[도전] 3의 배수 박수', concept: '반복 안에 조건 (중첩)',
       story: '1부터 15까지 세다가 3의 배수에서는 숫자 대신 박수! 엔트리의 "반복하기" 블록 안에 "만일" 블록을 끼운 모양이에요.',
       starter: `for i in range(1, 16):
-    if ___:                  # ✏️ 3의 배수이면
+    if i % 3 == ___:         # ✏️ 3의 배수이면 3으로 나눈 나머지가?
         print("👏")
     else:
         print(i)`,
       tests: [{ out: Array.from({ length: 15 }, (_, k) => ((k + 1) % 3 === 0 ? '👏' : String(k + 1))).join('\n') }],
       code: ['\\bfor\\b', '\\bif\\b'], codeMsg: ['for 반복문을 써야 해요.', 'if를 써야 해요.'],
-      hints: ['3의 배수는 3으로 나눈 나머지가 0', 'if i % 3 == 0:'] },
+      hints: ['3의 배수는 3으로 나눈 나머지가 0', 'if i % 3 == 0:'],
+      answer: 'for i in range(1, 16):\n    if i % 3 == 0:\n        print("👏")\n    else:\n        print(i)' },
   ],
 };
 

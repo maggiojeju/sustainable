@@ -1,6 +1,6 @@
-import * as db from './db.js?v=46';
-import { SESSIONS, PRACTICE, sessLabel } from './content.js?v=46';
-import { participation as participationOf, COLS, RULE } from './score.js?v=46';
+import * as db from './db.js?v=47';
+import { SESSIONS, PRACTICE, sessLabel } from './content.js?v=47';
+import { participation as participationOf, COLS, RULE } from './score.js?v=47';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -23,7 +23,7 @@ async function start() {
       <div class="top5"></div>
       <div class="row"><button class="btn small csv-btn">⬇️ 엑셀(CSV)로 내려받기</button></div>
       <div class="table-wrap"><table class="grid-table part-table"></table></div></section>
-    <section class="card" id="practice"><h2>📤 웹앱 실습 제출 현황 <small class="muted">칸을 누르면 학생 코드를 보고 👍 확인을 줄 수 있어요</small></h2>
+    <section class="card" id="practice"><h2>📤 웹앱 실습 제출 현황 <small class="muted">칸을 누르면 학생 코드를 보고 👍 확인을 줄 수 있어요 · 🆘 = 두 번 틀린 뒤 정답 코드를 본 학생</small></h2>
       <div class="row pr-tabs">${Object.keys(PRACTICE).map((n) => `<button class="btn small pr-tab" data-n="${n}">${sessLabel(Number(n))} ${esc(SESSIONS[n].title)}</button>`).join('')}</div>
       <div class="table-wrap"><table class="grid-table pr-table"></table></div></section>
     <section class="card"><h2>차시별 진행 (✅ 미션 클리어 · 숫자 = 맞힌 퀴즈 수)</h2><div class="table-wrap"><table class="grid-table prog-table"></table></div></section>
@@ -78,7 +78,7 @@ function drawPractice() {
         if (!x) return '<td></td>';
         if (x.ok) okN += 1;
         const chk = checks[`${r.uid}_${prSession}_${q.id}`];
-        return `<td class="pr-cell ${x.ok ? 'done' : 'sub'}" data-uid="${esc(r.uid)}" data-id="${q.id}">${x.ok ? '✅' : `❌<small>${x.pass ?? 0}/${x.total ?? ''}</small>`}${chk ? '👍' : ''}<small class="muted"> ${x.tries || 1}회</small></td>`;
+        return `<td class="pr-cell ${x.ok ? 'done' : 'sub'}" data-uid="${esc(r.uid)}" data-id="${q.id}">${x.ok ? '✅' : `❌<small>${x.pass ?? 0}/${x.total ?? ''}</small>`}${chk ? '👍' : ''}${x.peek ? '🆘' : ''}<small class="muted"> ${x.tries || 1}회</small></td>`;
       }).join('');
       return `<tr><td>${num}</td><td>${esc(nick)}</td>${cells}<td><b>${okN}</b></td></tr>`;
     }).join('') + `<tr class="pr-sum"><td colspan="2">제출 / 정답</td>${cnt.map((c) => `<td>${c.sub} / <b>${c.ok}</b></td>`).join('')}<td></td></tr></tbody>`;
