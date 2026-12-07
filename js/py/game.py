@@ -8,9 +8,18 @@ def start(title="쓰레기섬 탈출"):
     # 게임 화면 열기
     _send(o="g_start", title=str(title))
 
-def monster(name="페트라곤", hp=100):
+def monster(name="페트라곤", hp=100, look=None):
     # 몬스터 등장: 페트라곤, 캔고블린, 비닐유령 (다른 이름이면 쓰레기 덩어리)
-    _send(o="g_monster", name=str(name), hp=hp)
+    # look 에 이모지를 넣으면 그 모양으로 나와요. 예: game.monster("문어대왕", 200, "🐙")
+    _send(o="g_monster", name=str(name), hp=hp, look=str(look) if look else "")
+
+def theme(name="바다"):
+    # 배경: 바다, 밤, 노을, 용암, 얼음, 숲, 우주
+    _send(o="g_theme", name=str(name))
+
+def hero(look="🧑"):
+    # 내 캐릭터 이모지 (하트 옆에 나와요)
+    _send(o="g_hero", look=str(look))
 
 def boss_hp(hp):
     # 몬스터 체력바 바꾸기

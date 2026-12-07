@@ -28,7 +28,7 @@ export function createGfx(host) {
   function reset() {
     mode = null; bg = '#ffffff'; fast = false;
     tur = { x: 0, y: 0, h: 0, show: true, c: 'black' };
-    Object.assign(g, { title: '', name: '', max: 100, hp: 100, shownHp: 100, my: 3, myMax: 3, say: '', sayUntil: 0, fx: null, dead: false, over: null });
+    Object.assign(g, { title: '', name: '', max: 100, hp: 100, shownHp: 100, my: 3, myMax: 3, say: '', sayUntil: 0, fx: null, dead: false, over: null, look: '', theme: '', hero: '' });
     lx.clearRect(0, 0, W, H);
     ctx.clearRect(0, 0, W, H);
     host.hidden = true;
@@ -104,8 +104,9 @@ export function createGfx(host) {
 
   // ---------- game ----------
   function drawBackground(c, t) {
+    const P = THEMES[g.theme] || THEMES['바다'];
     const sky = c.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#7ec8f2'); sky.addColorStop(0.55, '#c9ecff'); sky.addColorStop(0.56, '#3a8fc4'); sky.addColorStop(1, '#1d5f8f');
+    sky.addColorStop(0, P[0]); sky.addColorStop(0.55, P[1]); sky.addColorStop(0.56, P[2]); sky.addColorStop(1, P[3]);
     c.fillStyle = sky; c.fillRect(0, 0, W, H);
     // 파도
     c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2;
@@ -115,7 +116,8 @@ export function createGfx(host) {
       c.stroke();
     }
     // 쓰레기섬
-    c.fillStyle = '#8c7b62';
+    if (P[5]) { c.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 24; i++) { c.fillRect((i * 97) % W, (i * 53) % 150, 2, 2); } }
+    c.fillStyle = P[4];
     c.beginPath(); c.ellipse(W / 2, 300, 230, 46, 0, 0, Math.PI * 2); c.fill();
     const junk = [[-170, 290, '#e0563f'], [-120, 305, '#f2c14e'], [-60, 285, '#5aa9e6'], [20, 308, '#ffffff'], [90, 288, '#7bd389'], [150, 300, '#e88bd2'], [-20, 296, '#c4c4c4'], [180, 284, '#f29e4c']];
     junk.forEach(([dx, y, col], i) => { c.save(); c.translate(W / 2 + dx, y); c.rotate(i); c.fillStyle = col; c.fillRect(-9, -5, 18, 10); c.restore(); });
@@ -131,7 +133,11 @@ export function createGfx(host) {
       c.fillStyle = '#222'; c.beginPath(); c.arc(x + 2, y + 2, 4.5, 0, Math.PI * 2); c.fill();
       if (angry) { c.strokeStyle = '#222'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 11, y - 16 + (x < 0 ? -4 : 4)); c.lineTo(x + 11, y - 16 + (x < 0 ? 4 : -4)); c.stroke(); }
     };
-    if (name.includes('페트')) {
+    if (g.look) {
+      // 학생이 고른 이모지 몬스터
+      c.font = "150px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(g.look, 0, 0); c.textBaseline = 'alphabetic';
+    } else if (name.includes('페트')) {
       // 페트병 드래곤: 날개 + 병 몸통 + 빨간 뚜껑 머리
       c.fillStyle = 'rgba(120,200,255,.85)';
       c.beginPath(); c.moveTo(-40, -30); c.lineTo(-115, -80 + Math.sin(t / 150) * 10); c.lineTo(-95, -20); c.lineTo(-120, 0); c.lineTo(-40, 10); c.fill();
@@ -189,7 +195,7 @@ export function createGfx(host) {
     let hearts = '';
     for (let i = 0; i < Math.max(g.myMax, g.my); i++) hearts += i < g.my ? '❤️' : '🤍';
     c.fillStyle = 'rgba(0,0,0,.45)'; roundRect(c, 14, H - 46, Math.max(80, hearts.length * 14 + 50), 34, 10); c.fill();
-    c.fillStyle = '#fff'; c.font = "bold 13px 'Noto Sans KR', sans-serif"; c.fillText('나', 24, H - 24);
+    c.fillStyle = '#fff'; c.font = "bold 13px 'Noto Sans KR', sans-serif"; c.fillText(g.hero ? '' : '나', 24, H - 24); if (g.hero) { c.font = "20px sans-serif"; c.fillText(g.hero, 18, H - 21); }
     c.font = "20px sans-serif"; c.fillText(hearts, 44, H - 21);
     // 말풍선
     if (g.say && t < g.sayUntil) {
@@ -271,9 +277,11 @@ export function createGfx(host) {
     if (mode !== 'game') { mode = 'game'; host.hidden = false; ensureLoop(); }
     const now = performance.now();
     if (op.o === 'g_start') { g.title = op.title; }
-    else if (op.o === 'g_monster') { g.name = op.name; g.max = Number(op.hp) || 100; g.hp = g.shownHp = g.max; g.dead = false; g.over = null; await sleep(fast ? 0 : 500); }
+    else if (op.o === 'g_monster') { g.name = op.name; g.look = op.look ? String(op.look).slice(0, 8) : ''; g.max = Number(op.hp) || 100; g.hp = g.shownHp = g.max; g.dead = false; g.over = null; await sleep(fast ? 0 : 500); }
     else if (op.o === 'g_bosshp') { g.hp = Math.max(0, Number(op.hp) || 0); if (g.hp > g.max) g.max = g.hp; await sleep(fast ? 0 : 350); }
     else if (op.o === 'g_myhp') { g.my = Math.max(0, Number(op.hp) || 0); if (op.max != null) g.myMax = Number(op.max); else if (g.my > g.myMax) g.myMax = g.my; }
+    else if (op.o === 'g_theme') { g.theme = op.name; }
+    else if (op.o === 'g_hero') { g.hero = String(op.look || '').slice(0, 8); }
     else if (op.o === 'g_say') { g.say = op.text; g.sayUntil = now + 2600; await sleep(fast ? 0 : 500); }
     else if (op.o === 'g_effect') {
       if (op.kind === 'win') { g.dead = true; g.fxStart = now; g.over = { kind: 'win', t: now }; g.hp = 0; }
@@ -292,6 +300,16 @@ export function createGfx(host) {
   return { reset, handle, setFast: (v) => { fast = v; }, get active() { return mode !== null; } };
 }
 
+// 배경 테마: 하늘 위, 하늘 아래, 바다 위, 바다 아래, 섬 색, 별
+const THEMES = {
+  '바다': ['#7ec8f2', '#c9ecff', '#3a8fc4', '#1d5f8f', '#8c7b62'],
+  '밤': ['#0b1030', '#2a2f6a', '#15325a', '#071a30', '#4a4238', true],
+  '노을': ['#ff9a5a', '#ffd3a0', '#c0587a', '#5a2a5a', '#7a5a48'],
+  '용암': ['#3a0a0a', '#a8321e', '#ff6a1a', '#8a1a00', '#2a2420'],
+  '얼음': ['#d8f2ff', '#ffffff', '#9fd8f0', '#5aa8d0', '#e8f4fa'],
+  '숲': ['#9ad97a', '#e2f7c8', '#3f8f4a', '#1f5a2a', '#6b4f2a'],
+  '우주': ['#000000', '#1a0a3a', '#2a1a5a', '#0a0420', '#555566', true],
+};
 function roundRect(c, x, y, w, h, r) {
   c.beginPath();
   c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);

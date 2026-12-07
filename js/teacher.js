@@ -1,5 +1,5 @@
-import * as db from './db.js?v=41';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession } from './content.js?v=41';
+import * as db from './db.js?v=42';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=42';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -27,7 +27,7 @@ function renderLogin() {
 
 async function render() {
   const cfg = (await db.getDoc('config', 'app').catch(() => null)) || {};
-  const sessionOptions = Object.entries(SESSIONS).map(([n, s]) => `<option value="${n}" ${Number(n) === cfg.currentSession ? 'selected' : ''}>${n}차시 ${esc(s.title)}</option>`).join('');
+  const sessionOptions = Object.entries(SESSIONS).map(([n, s]) => `<option value="${n}" ${Number(n) === cfg.currentSession ? 'selected' : ''}>${sessLong(n)} ${esc(s.title)}</option>`).join('');
   const el = h(`<div>
     <section class="card remote"><h2>🎮 진행 리모컨</h2>
       <p class="muted">[다음]을 누르면 학생 화면이 선생님이 보는 단계로 따라오고, 거기까지 열려요. [이전]으로 돌아가면 학생도 같이 돌아가지만, 이미 연 단계는 열린 채로 있어요. 잠그고 싶으면 [이 단계 뒤 잠그기]를 누르세요. 학생 화면 미리보기(교사 로그인)에서 넘기거나 스크롤해도 따라와요.</p>
@@ -49,7 +49,8 @@ async function render() {
       <form class="stack cfg-info">
         <label>강사 소개 (1일차 1교시 2번째 화면) <textarea name="teacherIntro" rows="5">${esc(cfg.teacherIntro || SITE.teacherIntro)}</textarea></label>
         <label>사전설문 링크 <input name="preSurveyUrl" value="${esc(cfg.preSurveyUrl || 'https://newsac.kosac.re.kr/public/survey')}"></label>
-        <label>사후설문 링크 <input name="postSurveyUrl" value="${esc(cfg.postSurveyUrl || '')}" placeholder="9차시에 학생 화면에 나와요"></label>
+        <label>사후설문 링크 <input name="postSurveyUrl" value="${esc(cfg.postSurveyUrl || '')}" placeholder="2일차 4교시(프로젝트 기획)에 학생 화면에 나와요"></label>
+        <label>미션 코드이썬 주소 <input name="codeythonUrl" value="${esc(cfg.codeythonUrl || '')}" placeholder="비우면 LearnX로 연결 (LearnX의 '미션! 코드이썬' 링크 주소를 넣으면 바로 열려요)"></label>
         <button class="btn">저장</button><p class="note"></p>
       </form></section>
 
@@ -78,8 +79,8 @@ async function render() {
   const paint = () => {
     const [n, k] = order[viewIdx];
     const [on, ok] = order[openIdx];
-    el.querySelector('.remote-now').innerHTML = `<p class="big-now">학생 화면: <b>${n}차시 ${esc(SESSIONS[n].title)}</b> · <b>${esc(stepLabel(n, k))}</b></p>
-      <p class="muted">열린 곳: ${on}차시 ${esc(stepLabel(on, ok))}까지</p>`;
+    el.querySelector('.remote-now').innerHTML = `<p class="big-now">학생 화면: <b>${sessLong(n)} ${esc(SESSIONS[n].title)}</b> · <b>${esc(stepLabel(n, k))}</b></p>
+      <p class="muted">열린 곳: ${sessLong(on)} ${esc(stepLabel(on, ok))}까지</p>`;
     el.querySelector('.remote-steps').innerHTML = stepsOf(n).map((key) => {
       const i = find(n, key);
       return `<button class="chip ${i === viewIdx ? 'good' : ''}" data-k="${key}">${i === viewIdx ? '👀' : i <= openIdx ? '✅' : '🔒'} ${esc(stepLabel(n, key))}</button>`;
@@ -90,7 +91,7 @@ async function render() {
     const nx = order[viewIdx + 1];
     el.querySelector('.r-lock').disabled = openIdx <= viewIdx;
     el.querySelector('.r-unlock').disabled = openIdx >= order.length - 1;
-    el.querySelector('.r-next').textContent = nx ? `다음 ▶ ${nx[0] !== n ? nx[0] + '차시 ' : ''}${stepLabel(nx[0], nx[1])}` : '마지막 단계';
+    el.querySelector('.r-next').textContent = nx ? `다음 ▶ ${nx[0] !== n ? sessLong(nx[0]) + ' ' : ''}${stepLabel(nx[0], nx[1])}` : '마지막 단계';
   };
   const save = async (patch, msg) => {
     try { await db.setDoc('config', 'app', patch); paint(); say(rNote, msg); }
@@ -104,7 +105,7 @@ async function render() {
     if (i > openIdx) { openIdx = i; Object.assign(patch, { currentSession: n, currentStep: k, currentDay: dayOfSession(n) }); }
     const sel = el.querySelector('[name=currentSession]'); if (sel) sel.value = String(order[openIdx][0]);
     const ds = el.querySelector('[name=currentDay]'); if (ds) ds.value = String(dayOfSession(order[openIdx][0]));
-    save(patch, `학생 화면을 ${n}차시 ${stepLabel(n, k)}(으)로 옮겼어요.`);
+    save(patch, `학생 화면을 ${sessLong(n)} ${stepLabel(n, k)}(으)로 옮겼어요.`);
   };
   // 지금 보는 단계 뒤를 잠그거나 다음 단계를 미리 열기
   const setOpen = (i, msg) => {
@@ -141,7 +142,7 @@ async function render() {
       } catch (err) { failed.push(c); console.warn(c, err); }
     }
     // wipeAt: 학생·발표 화면 브라우저에 남은 임시 기록과 번호·별명도 지우게 함
-    try { await db.setDoc('config', 'app', { wipeAt: Date.now(), resetAt: Date.now() }); } catch (err) { failed.push('config'); }
+    try { await db.setDoc('config', 'app', { wipeAt: Date.now(), resetAt: Date.now() }); await db.setDoc('config', 'checks', { clearedAt: Date.now() }, false); } catch (err) { failed.push('config'); }
     btn.disabled = false;
     if (failed.length) say(rNote, `${done}개를 지웠지만 ${failed.join(', ')}은(는) 권한이 없어 못 지웠어요. Firestore 규칙을 최신으로 다시 게시해 주세요.`, false);
     else say(rNote, `학생 기록 ${done}개를 모두 지웠어요. 열려 있던 학생 화면도 번호부터 다시 입력하게 돼요.`);
@@ -172,7 +173,7 @@ async function render() {
     e.preventDefault();
     const f = new FormData(e.target);
     try {
-      await db.setDoc('config', 'app', { teacherIntro: f.get('teacherIntro'), preSurveyUrl: f.get('preSurveyUrl').trim(), postSurveyUrl: f.get('postSurveyUrl').trim() });
+      await db.setDoc('config', 'app', { teacherIntro: f.get('teacherIntro'), preSurveyUrl: f.get('preSurveyUrl').trim(), postSurveyUrl: f.get('postSurveyUrl').trim(), codeythonUrl: f.get('codeythonUrl').trim() });
       say(e.target.querySelector('.note'), '저장했어요.');
     } catch (err) { say(e.target.querySelector('.note'), '저장 실패: ' + err.message, false); }
   };

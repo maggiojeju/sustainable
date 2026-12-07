@@ -6,7 +6,7 @@ let pendingInput = null;
 function boot(indexURL) {
   if (!pyodideReady) {
     importScripts(indexURL + 'pyodide.js');
-    const libs = ['turtle', 'game'].map((n) => fetch(new URL(`./py/${n}.py?v=41`, self.location)).then((r) => r.text()));
+    const libs = ['turtle', 'game'].map((n) => fetch(new URL(`./py/${n}.py?v=42`, self.location)).then((r) => r.text()));
     pyodideReady = loadPyodide({ indexURL }).then(async (py) => {
       const [turtleSrc, gameSrc] = await Promise.all(libs);
       py.registerJsModule('_gfx', { send: (j) => postMessage({ type: 'gfx', op: JSON.parse(j) }) });
@@ -88,7 +88,14 @@ self.onmessage = async (e) => {
     try {
       const py = await boot(msg.indexURL);
       postMessage({ type: 'ready' });
-      await py.runPythonAsync(transform(msg.code));
+      if (msg.fresh) {
+        // 채점용: 앞에서 실행한 변수가 남지 않게 새 이름공간에서 실행
+        const ns = py.runPython('dict()');
+        ns.set('__inp__', py.globals.get('__inp__'));
+        ns.set('__name__', '__main__');
+        await py.runPythonAsync(transform(msg.code), { globals: ns });
+        ns.destroy();
+      } else await py.runPythonAsync(transform(msg.code));
       postMessage({ type: 'done' });
     } catch (err) {
       postMessage({ type: 'error', text: friendly(String(err && err.message ? err.message : err)) });
