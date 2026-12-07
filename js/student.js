@@ -1,7 +1,8 @@
-import * as db from './db.js?v=41';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, stepsOf, stepLabel, stepPos, dayOfSession, allSteps } from './content.js?v=41';
-import { createRunner } from './runner.js?v=41';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=41';
+import * as db from './db.js?v=42';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=42';
+import { createRunner, runTests } from './runner.js?v=42';
+import { participation } from './score.js?v=42';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=42';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -37,8 +38,8 @@ function applyLocks(root = app) {
   return firstNew;
 }
 function lockedPage(n) {
-  return h(`<section class="card center locked-page"><h2>🔒 ${n}차시는 아직 열리지 않았어요</h2>
-    <p>선생님이 다음으로 넘기면 자동으로 열려요. 지금은 <a href="#/s/${curSession()}">${curSession()}차시</a>를 함께해요!</p></section>`);
+  return h(`<section class="card center locked-page"><h2>🔒 ${sessLong(n)}: 아직 열리지 않았어요</h2>
+    <p>선생님이 다음으로 넘기면 자동으로 열려요. 지금 수업: <a href="#/s/${curSession()}">${sessLong(curSession())}</a></p></section>`);
 }
 
 // ---------- 작은 도우미 ----------
@@ -567,7 +568,7 @@ function renderHome() {
   const el = h(`<div class="home">
     <img class="slide" src="assets/title.png" alt="디지털새싹 파이썬 환경 지킴이">
     <div class="day-buttons">
-      ${DAYS.map((d) => `<a class="day-btn ${cur === d.day ? 'current' : ''}" href="#/day/${d.day}">${d.label}${cur === d.day ? ' · 오늘' : ''}<small>${d.sessions[0]}~${d.sessions[d.sessions.length - 1]}차시</small></a>`).join('')}
+      ${DAYS.map((d) => `<a class="day-btn ${cur === d.day ? 'current' : ''}" href="#/day/${d.day}">${d.label}${cur === d.day ? ' · 오늘' : ''}<small>${d.day === 2 ? '1~5교시' : `${d.sessions[0]}~${d.sessions[d.sessions.length - 1]}차시`}</small></a>`).join('')}
     </div>
     <div class="row center"><a class="btn ghost" href="#/gallery">🖼️ 우리 반 갤러리</a></div>
   </div>`);
@@ -584,7 +585,7 @@ function renderDay(day) {
     const pr = localProgress(n);
     const open = sessionOpen(n);
     list.appendChild(h(`<a class="session-item ${curSession() === n ? 'current' : ''} ${open ? '' : 'locked-item'}" ${open ? `href="#/s/${n}"` : ''}>
-      <span class="num">${n}차시</span><span class="t">${esc(s.title)}</span><span class="g">${esc(s.goal)}</span>
+      <span class="num">${sessLabel(n)}</span><span class="t">${esc(s.title)}</span><span class="g">${esc(s.goal)}</span>
       <span class="badge">${!open ? '🔒' : pr.missionDone ? '🃏 미션 클리어' : curSession() === n ? '지금 수업' : ''}</span></a>`));
   });
   if (present && canControl) list.querySelectorAll('a.session-item[href]').forEach((a) => {
@@ -644,7 +645,7 @@ function renderOrientation(step) {
   } else if (cur.key === 'overview') {
     const sec = h(`<section class="card"><h2>🏝️ 우리가 만들 것: 텍스트 RPG "쓰레기섬 탈출"</h2>
       <p>쓰레기 몬스터 <b>페트라곤</b>과 싸우는 게임이에요. 분리배출 퀴즈의 정답이 곧 공격! 차시마다 게임 부품을 하나씩 만들고, 10차시에 조립해서 친구에게 출시해요.</p>
-      <div class="parts">${PARTS.map((p) => `<div class="part ${p.s === 10 ? 'final' : ''}"><b>${p.s}차시</b><span>${esc(p.name)}</span><small>${esc(p.grammar)}</small></div>`).join('')}</div>
+      <div class="parts">${PARTS.map((p) => `<div class="part ${p.s === 10 ? 'final' : ''}"><b>${sessLong(p.s)}</b><span>${esc(p.name)}</span><small>${esc(p.grammar)}</small></div>`).join('')}</div>
       <h3>완성 게임 미리 해 보기</h3><p class="muted">▶ 실행을 누르고 아래 칸에 답을 입력하세요.</p><div class="demo"></div></section>`);
     createRunner(sec.querySelector('.demo'), { code: SESSIONS[10].mission.starter, height: 180, readOnly: true });
     body.appendChild(sec);
@@ -663,7 +664,7 @@ function renderOrientation(step) {
         res.replaceChildren();
         if (!a) { res.textContent = '계정을 찾지 못했어요. 선생님께 알려 주세요.'; return; }
         res.append(h('<h4>LearnX</h4>'), copyBox('아이디', a.learnxId), copyBox('비밀번호', a.learnxPw));
-        if (a.codeId) res.append(h('<h4 class="muted">미션 코드이썬 (6·7차시에 사용)</h4>'), copyBox('아이디', a.codeId), copyBox('비밀번호', a.codePw));
+        if (a.codeId) res.append(h('<h4 class="muted">미션 코드이썬 (2일차 2·3교시에 사용)</h4>'), copyBox('아이디', a.codeId), copyBox('비밀번호', a.codePw));
         const p = profile();
         if (!p.num) { saveProfile({ num: Number(num), nick: `${num}번` }); renderTopbar(); }
       } catch (err) { res.textContent = '찾지 못했어요: ' + err.message; }
@@ -687,10 +688,20 @@ function renderSession(n, sub) {
   const day = DAYS.find((d) => d.sessions.includes(n));
   const el = h(`<div class="session">
     <header class="session-head"><a href="#/day/${day.day}" class="muted">← ${day.label}</a>
-      <h1><span class="num">${n}차시</span> ${esc(s.title)}</h1><p class="goal">학습 목표: ${esc(s.goal)}</p></header>
+      <h1><span class="num">${sessLabel(n)}</span> ${esc(s.title)}</h1><p class="goal">학습 목표: ${esc(s.goal)}</p></header>
   </div>`);
   el.dataset.session = n;
   const add = (x, step) => { if (!x) return; x.dataset.step = step; el.appendChild(x); };
+  if (s.steps) {
+    // 2일차: 교시 흐름(steps)대로. 단계마다 블록 묶음을 하나의 상자로 감싸서 잠금·발표 화면 단위로 씀
+    s.steps.forEach(([k, label]) => {
+      const blocks = blocksForStep(n, k);
+      if (!blocks.length) return;
+      const box = h(`<section class="step-group"><h2 class="step-title">${esc(label)}</h2></section>`);
+      blocks.forEach((b) => box.appendChild(b));
+      add(box, k);
+    });
+  } else {
   add(pollBlock(n, 'warm'), 'warm');
   add(learnBlock(n, 'warm'), 'warm');
   add(quizBlock(n, 'warm', '⚡ 시작 퀴즈'), 'warm');
@@ -710,11 +721,12 @@ function renderSession(n, sub) {
   if (s.game) add(h(`<section class="card game-note"><h2>🎲 게임 시간</h2><p>${esc(s.game)}</p></section>`), 'think');
   add(quizBlock(n, 'exit', '🏁 마무리 퀴즈'), 'exit');
   if (s.final) add(h('<section class="card center"><h2>🏆 마지막은 카훗!</h2><p>선생님 화면의 카훗 PIN을 입력해서 이틀 동안 배운 것을 겨뤄요.</p><a class="btn big" href="#/gallery">🖼️ 친구 게임 플레이하러 가기</a></section>'), 'exit');
+  }
   applyLocks(el);
   const prevN = n - 1, nextN = n + 1;
   el.appendChild(h(`<div class="row between">
-    ${SESSIONS[prevN] ? `<a class="btn ghost" href="#/s/${prevN}">← ${prevN}차시</a>` : '<span></span>'}
-    ${SESSIONS[nextN] && sessionOpen(nextN) ? `<a class="btn" href="#/s/${nextN}">${nextN}차시 →</a>` : ''}</div>`));
+    ${SESSIONS[prevN] ? `<a class="btn ghost" href="#/s/${prevN}">← ${sessLabel(prevN)}</a>` : '<span></span>'}
+    ${SESSIONS[nextN] && sessionOpen(nextN) ? `<a class="btn" href="#/s/${nextN}">${sessLabel(nextN)} →</a>` : ''}</div>`));
   app.replaceChildren(el);
   window.scrollTo(0, 0);
   watchClass(el, n);
@@ -811,7 +823,7 @@ function thinkBlock(n) {
 function planningBlock(n) {
   const el = h(`<div>
     <section class="card"><h2>⚖️ 환경 루머 법정</h2>
-      <p>조별로 루머 하나를 골라 판결하세요. 출처 2개가 있어야 인정! 판결한 루머는 10차시 게임의 보스 퀴즈가 돼요.</p>
+      <p>조별로 루머 하나를 골라 판결하세요. 출처 2개가 있어야 인정! 판결한 루머는 5교시 게임의 보스 퀴즈가 돼요.</p>
       <form class="stack rumor-form">
         <input name="rumor" placeholder="루머 (예: 치킨 뼈는 음식물 쓰레기다)" required maxlength="120">
         <select name="verdict"><option>사실</option><option>거짓</option><option>과장·복잡</option></select>
@@ -883,6 +895,456 @@ function planningBlock(n) {
   return el;
 }
 
+// ===================== 2일차 블록 (12-07) =====================
+// 반 친구 답 모아 보기: responses에서 key가 같은 것
+function askBox(n, key, { title, placeholder, rows = 3, reveal } = {}) {
+  const mine = localProgress(n)[`ask_${key}`] || '';
+  const el = h(`<div class="ask-box">
+    ${title ? `<p class="q">${esc(title)}</p>` : ''}
+    <textarea rows="${rows}" maxlength="550" placeholder="${esc(placeholder || '')}">${esc(mine)}</textarea>
+    <div class="row"><button class="btn small ask-save">올리기</button><span class="muted ask-count"></span></div>
+    <div class="think-wall ask-wall"><p class="muted">아직 아무도 안 올렸어요.</p></div></div>`);
+  const ta = el.querySelector('textarea');
+  if (present) { ta.hidden = true; el.querySelector('.ask-save').hidden = true; }
+  el.querySelector('.ask-save').onclick = () => {
+    const text = ta.value.trim().slice(0, 550);
+    if (!text) { toast('먼저 써 주세요!'); return; }
+    saveProgress(n, { [`ask_${key}`]: text });
+    saveResponse(n, key, { text });
+    toast('올렸어요!');
+    if (reveal) reveal();
+  };
+  stopWatchers.push(db.watch('responses', (rows) => {
+    if (!document.body.contains(el)) return;
+    const me = db.currentUser()?.uid;
+    const list = rows.filter((r) => Number(r.session) === n && r.key === key && r.text).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    el.querySelector('.ask-count').textContent = list.length ? `우리 반 ${list.length}명` : '';
+    if (list.length) el.querySelector('.ask-wall').replaceChildren(...list.map((r) => h(`<div class="sticky ${r.uid === me ? 'mine' : ''}"><p>${esc(r.text)}</p><span>${esc(r.num)}번 ${esc(r.nick || '')}</span></div>`)));
+  }));
+  return el;
+}
+
+// 1교시: 어제 배운 것 워드클라우드
+function wordcloudBlock(n) {
+  const w = SESSIONS[n].wordcloud;
+  if (!w) return null;
+  const el = h(`<section class="card wordcloud"><h2>☁️ ${esc(w.q)}</h2>
+    <p class="muted">${esc(w.hint)}</p>
+    <form class="wc-form"><textarea rows="2" maxlength="300" placeholder="예) print, 변수, 나머지"></textarea><button class="btn">☁️ 올리기</button></form>
+    <p class="wc-mine muted"></p>
+    <div class="cloud"><p class="muted">친구들이 올리면 여기에 단어 구름이 생겨요. 많이 나온 말일수록 크게!</p></div>
+    <p class="muted wc-count"></p></section>`);
+  const paintMine = () => { const m = localProgress(n).wc || []; el.querySelector('.wc-mine').textContent = m.length ? `내가 올린 말: ${m.join(', ')}` : ''; };
+  paintMine();
+  if (present) el.querySelector('.wc-form').hidden = true;
+  el.querySelector('.wc-form').onsubmit = (e) => {
+    e.preventDefault();
+    const ta = e.target.querySelector('textarea');
+    const add = ta.value.split(/[,，\n]/).map((x) => x.trim()).filter((x) => x && x.length <= 20);
+    if (!add.length) { toast('단어를 하나 이상 써 주세요'); return; }
+    const words = [...new Set([...(localProgress(n).wc || []), ...add])].slice(0, 30);
+    saveProgress(n, { wc: words });
+    saveResponse(n, w.key, { text: words.join(', ').slice(0, 590), words });
+    ta.value = '';
+    paintMine();
+    toast('올렸어요! 구름에 들어가요 ☁️');
+  };
+  const COLORS = ['#7b5cff', '#2fb36b', '#e0563f', '#2a8bd8', '#f29e4c', '#d6409f', '#0f9b8e', '#8a6d1f'];
+  const hash = (t) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  stopWatchers.push(db.watch('responses', (rows) => {
+    if (!document.body.contains(el)) return;
+    const list = rows.filter((r) => Number(r.session) === n && r.key === w.key);
+    const count = new Map();
+    list.forEach((r) => (r.words || String(r.text || '').split(',')).forEach((x) => {
+      const k = String(x).trim().replace(/[.!?~]+$/, '');
+      if (!k) return;
+      const norm = k.toLowerCase().replace(/\s+/g, '');
+      const cur = count.get(norm) || { label: k, c: 0 };
+      cur.c += 1; count.set(norm, cur);
+    }));
+    const words = [...count.values()].sort((a, b) => b.c - a.c).slice(0, 70);
+    el.querySelector('.wc-count').textContent = list.length ? `${list.length}명이 ${words.length}가지 말을 올렸어요` : '';
+    if (!words.length) return;
+    const max = words[0].c;
+    const shuffled = [...words].sort((a, b) => hash(a.label) - hash(b.label));
+    el.querySelector('.cloud').innerHTML = shuffled.map((x) => {
+      const size = 15 + Math.round(46 * Math.pow(x.c / max, 0.75));
+      return `<span style="font-size:${size}px;color:${COLORS[hash(x.label) % COLORS.length]}" title="${x.c}명">${esc(x.label)}</span>`;
+    }).join(' ');
+  }));
+  return el;
+}
+
+// 1교시: 파이썬 코드를 바이트코드와 0·1로 바꿔 보기
+const TRANSLATE_CODE = `# ✏️ 따옴표 세 개 사이의 코드를 바꿔 보세요. 예) print("안녕") 또는 hp = 100 - 30
+code = """
+x = 3 + 4
+print(x)
+"""
+import dis
+print("① 내가 쓴 파이썬 코드 (사람이 읽는 말)")
+print(code.strip())
+print()
+print("② 바이트코드 (파이썬 가상 기계가 읽는 명령)")
+c = compile(code, "내 코드", "exec")
+dis.dis(c)
+raw = c.co_code
+print()
+print(f"③ 실제로 저장된 숫자 {len(raw)}개 (16진수)")
+print(raw.hex(" "))
+print()
+print("④ 0과 1로 쓰면 (앞 12개만)")
+print(" ".join(f"{b:08b}" for b in raw[:12]))
+print()
+print("⑤ 실행 결과")
+exec(code)`;
+function translateBlock(n) {
+  if (n !== 6) return null;
+  const el = h(`<section class="card translate"><h2>🔬 번역기: 내 코드를 컴퓨터 말로</h2>
+    <p>▶ 실행을 누르면 파이썬이 내 코드를 실제로 어떻게 바꾸는지 보여 줘요. <b>x = 3 + 4</b> 가 바이트코드에서는 이미 <b>7</b>로 계산돼 있는 것도 찾아보세요!</p>
+    <div class="runner-host"></div>
+    <div class="idea-box"><b>💡 CPU의 기계어는 어떻게 생겼을까?</b><ul>
+      <li>CPU 종류마다 기계어가 달라요. 예를 들어 PC의 x86 CPU에게 <code>10111000 01100100 00000000 00000000 00000000</code> 은 "eax라는 칸에 100을 넣어라"(mov eax, 100)라는 뜻이에요.</li>
+      <li>파이썬은 ②의 바이트코드를 "파이썬 가상 기계"가 한 줄씩 읽으며 CPU 기계어로 실행해요. C 같은 언어는 처음부터 기계어 파일로 번역(컴파일)해 둬요.</li>
+      <li>그래서 프로그래밍 언어는 <b>사람이 이해할 수 있는 중간 언어</b>! 사람의 말 → 프로그래밍 언어 → 0과 1</li></ul></div></section>`);
+  createRunner(el.querySelector('.runner-host'), { code: localStorage.getItem('draft:6:tr') || TRANSLATE_CODE, height: 200 });
+  el.querySelector('.code').addEventListener('input', (e) => localStorage.setItem('draft:6:tr', e.target.value));
+  return el;
+}
+
+// LEARN 카드의 링크 버튼·도전 목록 (learnBlock 뒤에 덧붙임)
+function learnExtras(n, stage) {
+  const cards = (LEARN[n] || []).filter((x) => x.stage === stage && (x.links || x.challenges));
+  if (!cards.length) return null;
+  const el = h('<section class="card links-card"></section>');
+  cards.forEach((c) => {
+    if (c.challenges) el.appendChild(h(`<div><h3>🎯 도전! 하나씩 입력해 보세요</h3><ol class="challenge-list">${c.challenges.map((x) => `<li><code>${esc(x.split(' → ')[0])}</code> → ${esc(x.split(' → ')[1] || '')}</li>`).join('')}</ol></div>`));
+    if (c.links) el.appendChild(h(`<div class="row center">${c.links.map((l) => `<a class="btn accent big" href="${esc(l.url)}" target="_blank" rel="noopener">🔗 ${esc(l.title)} ↗</a>`).join('')}</div>`));
+  });
+  return el;
+}
+
+// 2·3교시: 엔트리 블록 ↔ 파이썬
+function entryBlock(n) {
+  const e = ENTRY[n];
+  if (!e) return null;
+  return h(`<section class="card entry-map"><h2>🧩 ${esc(e.title)}</h2>
+    <p class="muted">어제 본 엔트리(스크래치) 블록이 파이썬에서는 이렇게 생겼어요. 왼쪽 블록 = 오른쪽 코드!</p>
+    <div class="em-rows">${e.rows.map((r) => `<div class="em-row">
+      <div class="eblock"><div class="eb-head">${esc(r.block)}</div><div class="eb-slot">명령</div><div class="eb-foot"></div></div>
+      <div class="em-arrow">=</div>
+      <div><pre class="code-view">${esc(r.py)}</pre><p class="muted small">${esc(r.note || '')}</p></div></div>`).join('')}</div></section>`);
+}
+
+// 2·3교시: 웹앱 안 실습 (자동 채점 + 문제별 제출)
+let checksCache = {};
+function practiceBlock(n) {
+  const list = PRACTICE[n];
+  if (!list || !list.length) return null;
+  const pmap = () => localProgress(n).practice || {};
+  const wrap = h(`<section class="card practice">
+    <h2>✍️ 웹앱 실습 <small class="muted">코드를 고치고 ▶ 실행으로 확인 → 📤 채점하고 제출</small></h2>
+    <div class="pr-dots">${list.map((p, i) => `<button class="pr-dot" data-i="${i}" title="${esc(p.title)}"><b>${i + 1}</b><span>${esc(p.title)}</span></button>`).join('')}</div>
+    <div class="pr-head"><h3 class="pr-title"></h3><span class="chip pr-concept"></span></div>
+    <p class="story pr-story"></p>
+    <div class="runner-host"></div>
+    <div class="row pr-actions">
+      <button class="btn accent big pr-submit">📤 채점하고 제출</button>
+      <button class="btn hint-btn">💡 힌트</button>
+      <button class="btn ghost reset-btn">처음 코드로</button>
+      <button class="btn ghost pr-next">다음 문제 →</button>
+    </div>
+    <div class="pr-status"></div>
+    <div class="pr-result"></div>
+    <ol class="hints" hidden></ol>
+    <p class="pr-class muted"></p>
+  </section>`);
+  let cur = 0, hintShown = 0;
+  const key = (i) => `draft:${n}:pr:${list[i].id}`;
+  const runner = createRunner(wrap.querySelector('.runner-host'), { code: '', height: 230 });
+  const ta = wrap.querySelector('.code');
+  ta.addEventListener('input', () => localStorage.setItem(key(cur), ta.value));
+  const fmtTime = (t) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  let classStats = null;
+  const paint = () => {
+    const pm = pmap();
+    wrap.querySelectorAll('.pr-dot').forEach((b, i) => {
+      const r = pm[list[i].id];
+      b.className = `pr-dot ${i === cur ? 'on' : ''} ${r ? (r.ok ? 'ok' : 'sub') : ''}`;
+      if (classStats) b.title = `${list[i].title} · 제출 ${classStats[list[i].id]?.sub || 0}명 · 정답 ${classStats[list[i].id]?.ok || 0}명`;
+    });
+    const p = list[cur], r = pm[p.id];
+    const st = wrap.querySelector('.pr-status');
+    const checked = checksCache[`${db.currentUser()?.uid}_${n}_${p.id}`];
+    st.className = `pr-status ${r ? (r.ok ? 'ok' : 'sub') : ''}`;
+    st.innerHTML = !r ? '⬜ 아직 제출하지 않았어요. 빈칸을 채우고 ▶ 실행해 본 뒤 [📤 채점하고 제출]!'
+      : r.ok ? `✅ 정답! ${fmtTime(r.at)}에 제출했어요. 선생님 화면에 올라갔어요.${checked ? ' <b class="teacher-ok">👍 선생님 확인</b>' : ''}`
+        : `📤 ${fmtTime(r.at)}에 제출했어요. 아직 틀린 곳이 있어요. 고쳐서 다시 제출하면 새로 덮어써요.${checked ? ' <b class="teacher-ok">👍 선생님 확인</b>' : ''}`;
+    const done = list.filter((x) => pm[x.id]?.ok).length;
+    wrap.querySelector('.pr-class').textContent = (classStats ? `우리 반: 이 문제 제출 ${classStats[p.id]?.sub || 0}명 · 정답 ${classStats[p.id]?.ok || 0}명 · ` : '') + `나: ${list.length}문제 중 ${done}문제 정답`;
+  };
+  const show = (i) => {
+    cur = Math.max(0, Math.min(list.length - 1, i)); hintShown = 0;
+    const p = list[cur];
+    wrap.querySelector('.pr-title').textContent = `${cur + 1}. ${p.title}`;
+    wrap.querySelector('.pr-concept').textContent = p.concept;
+    wrap.querySelector('.pr-story').textContent = p.story;
+    const hs = wrap.querySelector('.hints'); hs.innerHTML = ''; hs.hidden = true;
+    wrap.querySelector('.hint-btn').disabled = false;
+    wrap.querySelector('.pr-result').innerHTML = '';
+    wrap.querySelector('.pr-next').hidden = cur === list.length - 1;
+    runner.code = localStorage.getItem(key(cur)) || pmap()[p.id]?.code || p.starter;
+    ta.style.height = `${Math.max(200, 50 + runner.code.split('\n').length * 26)}px`;
+    paint();
+  };
+  wrap.querySelectorAll('.pr-dot').forEach((b) => { b.onclick = () => show(Number(b.dataset.i)); });
+  wrap.querySelector('.pr-next').onclick = () => show(cur + 1);
+  wrap.querySelector('.hint-btn').onclick = (e) => {
+    const hs = list[cur].hints || [];
+    const ol = wrap.querySelector('.hints'); ol.hidden = false;
+    if (hintShown < hs.length) { ol.appendChild(h(`<li>${esc(hs[hintShown])}</li>`)); hintShown += 1; }
+    if (hintShown >= hs.length) e.target.disabled = true;
+  };
+  wrap.querySelector('.reset-btn').onclick = () => { if (confirm('이 문제의 처음 코드로 되돌릴까요?')) { runner.code = list[cur].starter; localStorage.removeItem(key(cur)); } };
+  const sub = wrap.querySelector('.pr-submit');
+  if (present) sub.hidden = true;
+  sub.onclick = async () => {
+    const p = list[cur], code = runner.code, i = cur;
+    sub.disabled = true; sub.textContent = '⏳ 채점 중… (처음엔 10초쯤)';
+    const resEl = wrap.querySelector('.pr-result');
+    resEl.innerHTML = '';
+    const probs = missionProblems({ code: p.code, codeMsg: p.codeMsg, codeNot: ['___'] }, '', code);
+    let results = [];
+    try { results = await runTests(code, p.tests); } catch (err) { results = [{ ok: false, err: String(err), expected: '', out: '', inputs: [] }]; }
+    sub.disabled = false; sub.textContent = '📤 채점하고 제출';
+    const ok = !probs.length && results.length === p.tests.length && results.every((r) => r.ok);
+    const prev = pmap()[p.id] || {};
+    const rec = { ok, at: Date.now(), tries: (prev.tries || 0) + 1, code: code.slice(0, 3000), pass: results.filter((r) => r.ok).length, total: p.tests.length };
+    await saveProgress(n, { practice: { ...pmap(), [p.id]: rec } });
+    if (i !== cur) return;
+    resEl.innerHTML = `${probs.map((x) => `<p class="note bad">⚠️ ${esc(x)}</p>`).join('')}
+      <div class="tests">${results.map((r, k) => `<div class="test ${r.ok ? 'ok' : 'no'}">
+        <b>${r.ok ? '✅' : '❌'} 테스트 ${k + 1}</b>${r.inputs && r.inputs.length ? ` <span class="muted">입력: ${r.inputs.map((x) => `<code>${esc(x)}</code>`).join(' → ')}</span>` : ''}
+        ${r.ok ? '' : `<div class="test-cmp"><div><small>기대 결과</small><pre>${esc(r.expected)}</pre></div><div><small>내 결과</small><pre>${esc(r.out || '(아무것도 안 나왔어요)')}</pre></div></div>
+        ${r.err ? `<p class="note bad">${esc(r.err)}</p>` : ''}${r.needUsed != null && r.used !== r.needUsed && !r.err ? `<p class="note bad">입력을 ${r.needUsed}번 받아야 하는데 ${r.used}번 받았어요. 반복 조건을 확인해 보세요.</p>` : ''}`}</div>`).join('')}</div>`;
+    paint();
+    toast(ok ? '정답! 제출했어요 🎉' : '제출했어요. 틀린 테스트를 확인해 보세요');
+  };
+  if (canControl && (present || preview)) {
+    stopWatchers.push(db.watch('progress', (rows) => {
+      if (!document.body.contains(wrap)) return;
+      classStats = {};
+      rows.filter((r) => Number(r.session) === n && r.practice).forEach((r) => Object.entries(r.practice).forEach(([id, x]) => {
+        const s = classStats[id] || (classStats[id] = { sub: 0, ok: 0 }); s.sub += 1; if (x && x.ok) s.ok += 1;
+      }));
+      paint();
+    }));
+  }
+  stopWatchers.push(db.watchDoc('config', 'checks', (c) => { checksCache = c || {}; if (document.body.contains(wrap)) paint(); }));
+  show(Math.max(0, list.findIndex((p) => !pmap()[p.id]?.ok)));
+  return wrap;
+}
+
+// 2·3교시: 미션 코드이썬 (계정 확인 + 링크 + 막힐 때 힌트)
+function codeythonBlock(n) {
+  const c = SESSIONS[n].codeython;
+  if (!c) return null;
+  const url = config.codeythonUrl || '';
+  const el = h(`<section class="card codeython"><h2>🎮 미션 코드이썬</h2>
+    <p>오늘 할 단계: <b>${esc(c.stages)}</b>. 웹앱에서 연습한 반복·조건문으로 캐릭터를 움직여요!</p>
+    <form class="row lookup"><input name="num" type="number" min="1" max="40" placeholder="내 번호" required><button class="btn">내 코드이썬 계정 보기</button></form>
+    <div class="result"></div>
+    <div class="row">${url ? `<a class="btn accent big" href="${esc(url)}" target="_blank" rel="noopener">🔗 코드이썬 열기 ↗</a>` : `<a class="btn accent big" href="${esc(SITE.learnx)}" target="_blank" rel="noopener">🔗 LearnX에서 '미션! 코드이썬' 열기 ↗</a>`}</div>
+    <details class="cy-tips"><summary>💡 막히면 힌트 보기</summary><ul>${c.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details></section>`);
+  const p = profile();
+  if (p.num) el.querySelector('input[name=num]').value = p.num;
+  el.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const num = String(Number(new FormData(e.target).get('num')));
+    const res = el.querySelector('.result');
+    res.textContent = '찾는 중…';
+    try {
+      const a = await db.getDoc('accounts', num);
+      res.replaceChildren();
+      if (!a || !a.codeId) { res.textContent = '계정을 찾지 못했어요. 선생님께 알려 주세요.'; return; }
+      res.append(copyBox('아이디', a.codeId), copyBox('비밀번호', a.codePw));
+    } catch (err) { res.textContent = '찾지 못했어요: ' + err.message; }
+  };
+  return el;
+}
+
+// 4교시: 구글 렌즈
+function lensBlock(n) {
+  const L = RESEARCH.lens;
+  const done = () => !!localProgress(n).ask_lens;
+  const el = h(`<section class="card lens"><h2>🔎 구글 렌즈: 이 그림은 무엇일까?</h2>
+    <div class="lens-grid"><img src="${esc(L.image)}" alt="조사할 그림" class="lens-img">
+    <div><h3>렌즈 쓰는 법</h3><ol>${L.howto.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+    <h3>알아낼 것</h3><ul>${L.questions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <a class="btn small" href="${esc(L.image)}" download="mystery.jpg">⬇️ 그림 내려받기</a> <a class="btn small" href="https://images.google.com/" target="_blank" rel="noopener">Google 이미지 검색 ↗</a></div></div>
+    <div class="ask-host"></div>
+    <div class="reveal" hidden><h3>🕵️ 정답</h3>${L.answer.map((x) => `<p>${esc(x)}</p>`).join('')}<p class="muted small">출처: ${L.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p></div>
+    <button class="btn ghost reveal-btn">🕵️ 정답 보기</button></section>`);
+  const rv = el.querySelector('.reveal'), rb = el.querySelector('.reveal-btn');
+  const unlock = () => { rb.hidden = false; };
+  rb.hidden = !(canControl || done());
+  rb.onclick = () => { rv.hidden = !rv.hidden; };
+  el.querySelector('.ask-host').appendChild(askBox(n, 'lens', { title: '✍️ 찾아낸 것을 적어 보세요 (제목, 화가, 사건)', placeholder: '예) 제목은 ___, 화가는 ___, ___년에 도난당했다', reveal: unlock }));
+  return el;
+}
+
+// 4교시: 환경 루머 사진 추적
+function rumorPicBlock(n) {
+  const canSee = () => canControl || !!localProgress(n).ask_rumorpic;
+  const el = h(`<section class="card rumorpic"><h2>📸 유명한 환경 루머 사진, 진짜일까?</h2>
+    <p>전 세계에 퍼졌던 환경 사진·영상 3개예요. 하나를 골라 구글 렌즈와 검색으로 <b>원래 언제·어디서 찍혔는지, 누가 확인했는지</b> 추적해 보세요. 사진은 직접 검색해서 찾아요!</p>
+    <div class="rp-grid">${RESEARCH.rumors.map((r, i) => `<div class="rp-card">
+      <h3>${r.icon} ${esc(r.title)}</h3><p>${esc(r.claim)}</p>
+      <p class="rp-kw">${r.keywords.map((k) => `<a class="chip" href="https://www.google.com/search?q=${encodeURIComponent(k)}" target="_blank" rel="noopener">🔍 ${esc(k)}</a>`).join(' ')}</p>
+      <div class="rp-truth" hidden><p><b>진실:</b> ${esc(r.truth)}</p><p class="learn-fun">💡 교훈: ${esc(r.lesson)}</p><p class="muted small">${r.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p></div>
+      <button class="btn small ghost rp-btn" data-i="${i}">🕵️ 진실 보기</button></div>`).join('')}</div>
+    <div class="ask-host"></div></section>`);
+  const btns = el.querySelectorAll('.rp-btn');
+  const setVis = () => btns.forEach((b) => { b.hidden = !canSee(); });
+  setVis();
+  btns.forEach((b) => { b.onclick = () => { const t = b.parentElement.querySelector('.rp-truth'); t.hidden = !t.hidden; }; });
+  el.querySelector('.ask-host').appendChild(askBox(n, 'rumorpic', { title: '✍️ 내가 추적한 결과 (어떤 사진? 원래 언제·어디? 누가 확인? 출처 주소)', placeholder: '예) 아마존 화재 사진 중 ___ 은 원래 ___년 사진이었다. 출처: ___', rows: 4, reveal: setVis }));
+  return el;
+}
+
+// 4교시: 구글 고급검색 연습
+function searchBlock(n) {
+  const R = RESEARCH;
+  const doneMap = () => localProgress(n).search || {};
+  const el = h(`<section class="card adv-search"><h2>🧭 구글 고급검색: 원하는 자료만 쏙</h2>
+    <p>검색 결과가 너무 많을 때는 <a href="https://www.google.com/advanced_search" target="_blank" rel="noopener">구글 고급검색 화면 ↗</a>을 쓰거나, 검색창에 아래 기호를 직접 써요. 고급검색 칸에 쓰면 이 기호로 바뀌어 검색돼요.</p>
+    <div class="table-wrap"><table class="grid-table op-table"><thead><tr><th>고급검색 칸</th><th>검색창에 쓰는 법</th><th>뜻</th></tr></thead>
+    <tbody>${R.operators.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><code>${esc(b)}</code></td><td>${esc(c)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>🎯 검색어 만들기 연습 <small class="muted">맞으면 ✅, 그다음 구글에서 직접 검색해 봐요</small></h3>
+    <div class="drills">${R.drills.map((d) => `<form class="drill" data-id="${d.id}"><p><span class="dr-ok">${doneMap()[d.id] ? '✅' : '⬜'}</span> ${esc(d.task)}</p>
+      <div class="row"><input name="q" placeholder="검색어를 써 보세요" autocomplete="off"><button class="btn small">확인</button><a class="btn small ghost dr-go" target="_blank" rel="noopener" hidden>구글에서 검색 ↗</a></div>
+      <p class="dr-msg muted"></p></form>`).join('')}</div></section>`);
+  el.querySelectorAll('.drill').forEach((f) => {
+    const d = R.drills.find((x) => x.id === f.dataset.id);
+    let tries = 0;
+    const go = f.querySelector('.dr-go');
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const q = f.elements.q.value.trim().replace(/[“”]/g, '"');
+      if (!q) return;
+      go.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+      go.hidden = false;
+      const miss = d.need.filter((re) => !new RegExp(re, 'i').test(q));
+      const msg = f.querySelector('.dr-msg');
+      if (!miss.length) {
+        f.querySelector('.dr-ok').textContent = '✅';
+        msg.textContent = '좋아요! [구글에서 검색]을 눌러 결과가 어떻게 달라지는지 보세요.';
+        if (!doneMap()[d.id]) saveProgress(n, { search: { ...doneMap(), [d.id]: true } });
+      } else {
+        tries += 1;
+        msg.textContent = tries >= 2 ? `예시 답: ${d.answer}` : '조금 부족해요. 위 표에서 알맞은 기호를 찾아보세요. (한 번 더 틀리면 예시 답이 나와요)';
+      }
+    };
+  });
+  return el;
+}
+
+// 5교시: 친구 게임 리뷰
+function reviewBlock(n) {
+  const el = h(`<section class="card review"><h2>📝 친구 게임 해 보고 리뷰 남기기</h2>
+    <p>적어도 <b>3개</b> 게임을 플레이하고 별점과 리뷰를 남겨요. 리뷰는 <b>👍 좋았던 점 1개 + 💡 이렇게 바꾸면 더 재밌을 점 1개</b>! 리뷰 하나에 참여 점수 2점.</p>
+    <p class="muted rv-mine"></p>
+    <div class="games grid"><p class="muted">아직 출시된 게임이 없어요. 먼저 [🚀 게임 출시하기]!</p></div></section>`);
+  let games = [], rs = [], ratings = [];
+  const me = db.currentUser()?.uid;
+  const draw = () => {
+    if (!document.body.contains(el)) return;
+    const mineRv = rs.filter((r) => r.uid === me && String(r.key).startsWith('rv_'));
+    el.querySelector('.rv-mine').textContent = `내가 쓴 리뷰 ${mineRv.length}개`;
+    if (!games.length) return;
+    el.querySelector('.games').replaceChildren(...games.sort((a, b) => (a.num || 0) - (b.num || 0)).map((g) => {
+      const r = ratings.filter((x) => x.game === g.uid);
+      const avg = r.length ? (r.reduce((s, x) => s + x.stars, 0) / r.length).toFixed(1) : '-';
+      const nrv = rs.filter((x) => x.key === `rv_${g.uid}` && x.text).length;
+      const did = mineRv.some((x) => x.key === `rv_${g.uid}`);
+      return h(`<a class="game-tile ${did ? 'done' : ''}" href="#/play/${esc(g.uid)}"><b>${esc(g.title)}</b><span>${esc(g.num)}번 ${esc(g.nick)}</span><span class="muted">★ ${avg} · 리뷰 ${nrv}개</span><span class="btn small">${did ? '✅ 리뷰 완료' : g.uid === me ? '내 게임' : '▶ 플레이·리뷰'}</span></a>`);
+    }));
+  };
+  stopWatchers.push(db.watch('games', (rows) => { games = rows; draw(); }));
+  stopWatchers.push(db.watch('responses', (rows) => { rs = rows.filter((r) => Number(r.session) === 10); draw(); }));
+  stopWatchers.push(db.watch('ratings', (rows) => { ratings = rows; draw(); }));
+  return el;
+}
+
+// 5교시: 시상 (선생님 화면에서 발표)
+function awardBlock(n) {
+  const el = h(`<section class="card award center"><h2>🏆 시상식</h2>
+    <p>이틀 동안 정말 수고했어요! 정답보다 <b>참여</b>에 점수를 더 줬어요.</p>
+    <div class="aw-body">${canControl ? '<button class="btn accent big aw-go">🥁 결과 발표</button>' : '<p class="muted">선생님 화면을 봐 주세요 👀</p>'}</div></section>`);
+  const go = el.querySelector('.aw-go');
+  if (go) go.onclick = async () => {
+    go.disabled = true; go.textContent = '집계 중…';
+    const cols = ['progress', 'responses', 'cards', 'games', 'facts', 'rumors', 'votes', 'ratings', 'students'];
+    const state = {};
+    try { await Promise.all(cols.map(async (c) => { state[c] = await db.listDocs(c).catch(() => []); })); }
+    catch (e) { go.textContent = '집계 실패: ' + e.message; return; }
+    const rows = participation(state);
+    const nameOf = (num) => { const r = rows.find((x) => x.num === Number(num)); return `${num}번 ${r ? r.nick : ''}`; };
+    const gameStats = state.games.map((g) => { const r = state.ratings.filter((x) => x.game === g.uid); return { g, n: r.length, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0 }; }).filter((x) => x.n >= 2).sort((a, b) => b.avg - a.avg || b.n - a.n);
+    const best = (k) => [...rows].sort((a, b) => b[k] - a[k] || a.num - b.num).find((r) => r[k] > 0);
+    const medal = ['🥇', '🥈', '🥉'];
+    const awards = [
+      ...rows.slice(0, 3).map((r, i) => [`${medal[i]} 참여왕 ${i + 1}위`, `${r.num}번 ${r.nick}`, `${r.score}점`]),
+      gameStats[0] && ['🎮 별점왕', `${gameStats[0].g.num}번 ${gameStats[0].g.nick}`, `「${gameStats[0].g.title}」 ★ ${gameStats[0].avg.toFixed(1)} (${gameStats[0].n}명)`],
+      best('practiceOk') && ['✍️ 실습왕', nameOf(best('practiceOk').num), `실습 정답 ${best('practiceOk').practiceOk}개`],
+      best('review') && ['📝 리뷰왕', nameOf(best('review').num), `리뷰 ${best('review').review}개`],
+      best('research') && ['🔎 탐정상', nameOf(best('research').num), `조사 ${best('research').research}건`],
+    ].filter(Boolean);
+    const body = el.querySelector('.aw-body');
+    body.innerHTML = '<div class="aw-list"></div>';
+    const listEl = body.querySelector('.aw-list');
+    // 하나씩 차례로 공개 (긴장감!)
+    for (let i = awards.length - 1; i >= 0; i--) {
+      const [t, who, why] = awards[i];
+      listEl.prepend(h(`<div class="aw-item pop"><span class="aw-t">${esc(t)}</span><b>${esc(who)}</b><small>${esc(why)}</small></div>`));
+      await new Promise((r) => setTimeout(r, 900));
+    }
+  };
+  return el;
+}
+
+// 교시별 흐름(steps)이 있는 차시: 단계마다 블록을 모아서 그림
+function blocksForStep(n, k) {
+  const s = SESSIONS[n];
+  const out = [];
+  const push = (x) => { if (x) out.push(x); };
+  if (k === 'warm') push(wordcloudBlock(n));
+  push(pollBlock(n, k));
+  push(learnBlock(n, k));
+  push(learnExtras(n, k));
+  const quizTitle = { warm: '⚡ 시작 퀴즈', mid: '🧩 중간 퀴즈: 결과를 맞혀라', exit: '🏁 마무리 퀴즈' }[k] || '🧠 퀴즈';
+  push(quizBlock(n, k, quizTitle));
+  push(learnBlock(n, k, true));
+  if (k === 'translate') push(translateBlock(n));
+  if (k === 'practice') { push(entryBlock(n)); push(practiceBlock(n)); }
+  if (k === 'mid') push(debugBlock(n));
+  if (k === 'mission') {
+    push(missionBlock(n));
+    if (s.mission) push(h(`<section class="card class-cards"><h2>🃏 친구들이 만든 카드</h2><div class="cards grid"><p class="muted">아직 카드가 없어요. 미션을 실행하고 [카드로 만들기] → [갤러리에 올리기]를 눌러 보세요.</p></div></section>`));
+    push(challengeBlock(n));
+  }
+  if (k === 'codeython') push(codeythonBlock(n));
+  if (k === 'lens') push(lensBlock(n));
+  if (k === 'rumorpic') push(rumorPicBlock(n));
+  if (k === 'search') push(searchBlock(n));
+  if (k === 'plan' && s.planning) push(planningBlock(n));
+  if (k === 'think') { push(pygrammarBlock(n)); push(thinkBlock(n)); }
+  if (k === 'review') push(reviewBlock(n));
+  if (k === 'exit' && s.final) push(h('<section class="card center"><h2>🏆 카훗으로 이틀 복습!</h2><p>선생님 화면의 카훗 PIN을 입력해서 이틀 동안 배운 것을 겨뤄요.</p><a class="btn big" href="https://kahoot.it/" target="_blank" rel="noopener">kahoot.it 열기 ↗</a></section>'));
+  if (k === 'award') push(awardBlock(n));
+  return out;
+}
+
 // ---------- 화면: 갤러리 ----------
 function renderGallery() {
   const el = h(`<div><h1>🖼️ 우리 반 갤러리</h1>
@@ -891,7 +1353,7 @@ function renderGallery() {
   const gamesEl = el.querySelector('.games');
   const cardsEl = el.querySelector('.cards');
   stopWatchers.push(db.watch('games', (rows) => {
-    if (!rows.length) { gamesEl.innerHTML = '<p class="muted">아직 출시된 게임이 없어요. 10차시에 만나요!</p>'; return; }
+    if (!rows.length) { gamesEl.innerHTML = '<p class="muted">아직 출시된 게임이 없어요. 2일차 5교시에 만나요!</p>'; return; }
     gamesEl.replaceChildren(...rows.sort((a, b) => (a.num || 0) - (b.num || 0)).map((g) => h(`<a class="game-tile" href="#/play/${esc(g.uid)}"><b>${esc(g.title)}</b><span>${esc(g.num)}번 ${esc(g.nick)}</span><span class="btn small">▶ 플레이</span></a>`)));
   }));
   stopWatchers.push(db.watch('cards', (rows) => {
@@ -910,7 +1372,7 @@ async function renderPlay(uid) {
   app.replaceChildren(h('<p>불러오는 중…</p>'));
   const g = await db.getDoc('games', uid).catch(() => null);
   if (!g) { app.replaceChildren(h('<p>게임을 찾지 못했어요. <a href="#/gallery">갤러리로</a></p>')); return; }
-  const el = h(`<div><a href="#/gallery" class="muted">← 갤러리</a><h1>🎮 ${esc(g.title)}</h1><p class="muted">만든 사람: ${esc(g.num)}번 ${esc(g.nick)}</p>
+  const el = h(`<div><a href="#/gallery" class="muted">← 갤러리</a><h1>🎮 ${esc(g.title)}</h1><p class="muted">만든 사람: ${esc(g.num)}번 ${esc(g.nick)} · <a href="#/s/10">← 5교시 리뷰 목록</a></p>
     <section class="card"><p>▶ 실행을 누르고, 질문이 나오면 아래 칸에 답을 입력하세요.</p><div class="play-host"></div>
     <div class="row"><span>별점:</span>${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-n="${n}">★</button>`).join('')}<span class="avg muted"></span></div></section></div>`);
   const runner = createRunner(el.querySelector('.play-host'), {
@@ -927,6 +1389,32 @@ async function renderPlay(uid) {
       toast('별점을 남겼어요!');
     };
   });
+  // 리뷰: 좋았던 점 + 바꾸면 더 재밌을 점 (responses에 rv_게임uid 로 저장, 5교시 리뷰 목록·참여도에 반영)
+  const rvKey = `rv_${uid}`;
+  const rv = h(`<section class="card"><h2>📝 리뷰 남기기</h2>
+    ${g.uid === me ? '<p class="muted">내 게임에 친구들이 남긴 리뷰예요. 고칠 점을 반영해서 다시 출시해 보세요!</p>' : `<label>👍 좋았던 점 <input class="rv-good" maxlength="200" placeholder="예) 보스 이모지가 웃겼다, 문제가 진짜 헷갈렸다"></label>
+    <label>💡 이렇게 바꾸면 더 재밌겠다 <input class="rv-idea" maxlength="200" placeholder="예) 제한 시간을 더 짧게, 문제를 더 많이"></label>
+    <button class="btn rv-save">리뷰 올리기</button>`}
+    <div class="think-wall rv-wall"><p class="muted">아직 리뷰가 없어요.</p></div></section>`);
+  const saveBtn = rv.querySelector('.rv-save');
+  if (saveBtn) saveBtn.onclick = async () => {
+    const good = rv.querySelector('.rv-good').value.trim(), idea = rv.querySelector('.rv-idea').value.trim();
+    if (!good || !idea) { toast('좋았던 점과 바꿀 점을 둘 다 써 주세요!'); return; }
+    await saveResponse(10, rvKey, { text: `👍 ${good}\n💡 ${idea}`.slice(0, 590), game: uid });
+    toast('리뷰를 올렸어요!');
+  };
+  el.appendChild(rv);
+  stopWatchers.push(db.watch('responses', (rows) => {
+    const list = rows.filter((r) => r.key === rvKey && r.text).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const mineR = list.find((r) => r.uid === me);
+    if (mineR && saveBtn && !rv.dataset.filled) {
+      rv.dataset.filled = '1';
+      const [a, b] = mineR.text.split('\n');
+      rv.querySelector('.rv-good').value = (a || '').replace(/^👍 /, ''); rv.querySelector('.rv-idea').value = (b || '').replace(/^💡 /, '');
+      saveBtn.textContent = '리뷰 고쳐 올리기';
+    }
+    if (list.length) rv.querySelector('.rv-wall').replaceChildren(...list.map((r) => h(`<div class="sticky ${r.uid === me ? 'mine' : ''}"><p>${esc(r.text).replace(/\n/g, '<br>')}</p><span>${esc(r.num)}번 ${esc(r.nick || '')}</span></div>`)));
+  }));
   stopWatchers.push(db.watch('ratings', (rows) => {
     const mine = rows.filter((r) => r.game === uid);
     const avg = mine.length ? (mine.reduce((s, r) => s + r.stars, 0) / mine.length).toFixed(1) : '-';
@@ -984,12 +1472,12 @@ function markPresent() {
   const key = secs.some((x) => x.dataset.step === k) ? k : (secs[0] && secs[0].dataset.step);
   secs.forEach((x) => x.classList.toggle('pv-on', x.dataset.step === key));
   const lab = document.querySelector('.present-bar .pb-label');
-  if (lab) lab.textContent = `${n}차시 ${SESSIONS[n]?.title || ''} · ${stepLabel(n, k)}`;
+  if (lab) lab.textContent = `${sessLong(n)} ${SESSIONS[n]?.title || ''} · ${stepLabel(n, k)}`;
   const op = document.querySelector('.present-bar .pb-open');
   if (op) {
     const cs = Number(config.currentSession) || 1, ck = config.currentStep || stepsOf(cs)[0];
     const ahead = stepPos(cs, ck) > stepPos(n, k);
-    op.innerHTML = `학생에게 열림: ${cs}차시 ${esc(stepLabel(cs, ck))}${ahead ? ' <button class="btn small warn pb-lock">🔒 여기까지만 열기</button>' : ''}`;
+    op.innerHTML = `학생에게 열림: ${sessLong(cs)} ${esc(stepLabel(cs, ck))}${ahead ? ' <button class="btn small warn pb-lock">🔒 여기까지만 열기</button>' : ''}`;
     op.classList.toggle('ahead', ahead);
     const lb = op.querySelector('.pb-lock');
     if (lb) lb.onclick = async () => {
@@ -1027,7 +1515,7 @@ function openPresentToc() {
   const m = h(`<div class="modal toc"><div class="modal-box wide">
     <div class="row between"><h3>📋 목차 <small class="muted">누르면 바로 그 화면으로 가요</small></h3><button class="btn ghost close">닫기</button></div>
     ${DAYS.map((d) => `<h4>${d.label}</h4><div class="toc-list">${d.sessions.map((n) => `<div class="toc-row ${n === vn ? 'on' : ''}">
-      <button class="toc-sess" data-n="${n}"><b>${n}차시</b> ${esc(SESSIONS[n].title)}</button>
+      <button class="toc-sess" data-n="${n}"><b>${sessLabel(n)}</b> ${esc(SESSIONS[n].title)}</button>
       <div class="toc-steps">${stepsOf(n).map((k) => `<button class="chip toc-step ${n === vn && k === vk ? 'on' : ''}" data-n="${n}" data-k="${k}">${esc(stepLabel(n, k))}</button>`).join('')}</div>
     </div>`).join('')}</div>`).join('')}
   </div></div>`);
@@ -1102,7 +1590,7 @@ function onPaceChange(prevSession, prevStep) {
     // 지난 차시를 다시 보고 있던 학생은 그대로 두고, 방금까지 수업하던 화면에 있던 학생만 새 차시로 이동
     if (viewing === prevSession || view === 'home' || view === 'day' || (viewing && viewing > now)) {
       location.hash = now === 1 ? `#/s/1/${config.currentStep || 'title'}` : `#/s/${now}`;
-      toast(`${now}차시가 열렸어요!`);
+      toast(`${sessLong(now)}이(가) 열렸어요!`);
       if (location.hash === `#/s/${now}`) route();
     }
     return;

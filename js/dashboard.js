@@ -1,5 +1,6 @@
-import * as db from './db.js?v=41';
-import { SESSIONS } from './content.js?v=41';
+import * as db from './db.js?v=42';
+import { SESSIONS, PRACTICE, sessLabel } from './content.js?v=42';
+import { participation as participationOf, COLS, RULE } from './score.js?v=42';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -18,10 +19,13 @@ async function start() {
   app.replaceChildren(h(`<div>
     <div class="stats"></div>
     <section class="card"><h2>🍪 참여도 순위</h2>
-      <p class="muted">정답보다 <b>참여</b>에 점수를 더 줘요. 퀴즈 응답 1 · 정답 +1 · 투표 1 · 생각 쓰기 2 · 버그 잡기 3 · 미션 클리어 5 · 카드 올리기 2(차시당 1장) · 게임 출시 5 · 충격 사실·루머 판결 3 · 친구에게 하트·별점 1(최대 10)</p>
+      <p class="muted">정답보다 <b>참여</b>에 점수를 더 줘요. ${RULE}</p>
       <div class="top5"></div>
       <div class="row"><button class="btn small csv-btn">⬇️ 엑셀(CSV)로 내려받기</button></div>
       <div class="table-wrap"><table class="grid-table part-table"></table></div></section>
+    <section class="card" id="practice"><h2>📤 웹앱 실습 제출 현황 <small class="muted">칸을 누르면 학생 코드를 보고 👍 확인을 줄 수 있어요</small></h2>
+      <div class="row pr-tabs">${Object.keys(PRACTICE).map((n) => `<button class="btn small pr-tab" data-n="${n}">${sessLabel(Number(n))} ${esc(SESSIONS[n].title)}</button>`).join('')}</div>
+      <div class="table-wrap"><table class="grid-table pr-table"></table></div></section>
     <section class="card"><h2>차시별 진행 (✅ 미션 클리어 · 숫자 = 맞힌 퀴즈 수)</h2><div class="table-wrap"><table class="grid-table prog-table"></table></div></section>
     <div class="two">
       <section class="card"><h2>😱 충격 사실 대회 순위</h2><ol class="facts"></ol></section>
@@ -30,6 +34,8 @@ async function start() {
     <section class="card"><h2>⚖️ 루머 법정 판결</h2><div class="rumors list"></div></section>
     <section class="card"><h2>🤔 생각해 보기 답변</h2><div class="thinks list"></div></section>
   </div>`));
+  app.querySelectorAll('.pr-tab').forEach((b) => { b.onclick = () => { prSession = Number(b.dataset.n); drawPractice(); }; });
+  db.watchDoc('config', 'checks', (c) => { checks = c || {}; drawPractice(); });
   Object.keys(state).forEach((col) => db.watch(col, (rows, err) => {
     state[col] = rows;
     if (err) app.querySelector('.stats').innerHTML = `<p class="note bad">${esc(col)} 읽기 실패: 교사 계정이 규칙에 등록됐는지 확인하세요.</p>`;
@@ -38,41 +44,7 @@ async function start() {
 }
 
 let lastRows = [];
-function participation() {
-  const uidNum = new Map();
-  [...state.progress, ...state.responses, ...state.cards, ...state.facts, ...state.rumors].forEach((r) => { if (r.uid && r.num) uidNum.set(r.uid, Number(r.num)); });
-  state.games.forEach((g) => g.uid && g.num && uidNum.set(g.uid, Number(g.num)));
-  const S = new Map();
-  const get = (num) => {
-    num = Number(num);
-    if (!S.has(num)) S.set(num, { num, nick: '', quiz: 0, right: 0, poll: 0, think: 0, debug: 0, mission: 0, challenge: 0, card: 0, game: 0, research: 0, cheer: 0 });
-    return S.get(num);
-  };
-  state.progress.forEach((p) => {
-    if (!p.num) return;
-    const r = get(p.num);
-    r.nick = p.nick || r.nick;
-    r.quiz += p.quizTotal ?? Object.keys(p.quiz || {}).length;
-    r.right += p.quizScore || 0;
-    if (p.think && String(p.think).trim()) r.think += 1;
-    if (p.debugDone) r.debug += 1;
-    if (p.missionDone) r.mission += 1;
-    r.challenge += Object.values(p.challenges || {}).filter(Boolean).length;
-  });
-  state.responses.filter((x) => x.poll && x.num).forEach((x) => { get(x.num).poll += 1; });
-  const cardSess = new Map();
-  state.cards.filter((c) => c.num).forEach((c) => { const k = `${c.num}`; if (!cardSess.has(k)) cardSess.set(k, new Set()); cardSess.get(k).add(c.session); });
-  cardSess.forEach((set, k) => { get(k).card = set.size; });
-  state.games.filter((g) => g.num).forEach((g) => { get(g.num).game += 1; });
-  [...state.facts, ...state.rumors].filter((f) => f.num).forEach((f) => { get(f.num).research += 1; });
-  state.votes.forEach((v) => { const n = uidNum.get(v.uid); if (n) get(n).cheer += 1; });
-  state.ratings.forEach((v) => { const n = uidNum.get(v.rater); if (n) get(n).cheer += 1; });
-  state.students.forEach((x) => { if (x.num) { const r = get(x.num); r.nick = r.nick || x.nick || ''; } });
-  const rows = [...S.values()].map((r) => ({ ...r, score: r.quiz + r.right + r.poll + r.think * 2 + r.debug * 3 + r.mission * 5 + r.challenge * 3 + r.card * 2 + r.game * 5 + r.research * 3 + Math.min(10, r.cheer) }));
-  rows.sort((a, b) => b.score - a.score || a.num - b.num);
-  return rows;
-}
-const COLS = [['quiz', '퀴즈'], ['right', '정답'], ['poll', '투표'], ['think', '생각'], ['debug', '버그'], ['mission', '미션'], ['challenge', '도전'], ['card', '카드'], ['game', '게임'], ['research', '조사'], ['cheer', '응원']];
+function participation() { return participationOf(state); }
 function drawParticipation() {
   const rows = participation();
   lastRows = rows;
@@ -83,8 +55,58 @@ function drawParticipation() {
     rows.map((r, i) => { if (r.score !== prev) { rank = i + 1; prev = r.score; } return `<tr><td>${rank}</td><td>${r.num}</td><td>${esc(r.nick)}</td>${COLS.map(([k]) => `<td>${r[k] || ''}</td>`).join('')}<td><b>${r.score}</b></td></tr>`; }).join('') + '</tbody>';
 }
 
+let prSession = Number(Object.keys(PRACTICE)[0]);
+let checks = {};
+function drawPractice() {
+  const table = app.querySelector('.pr-table');
+  if (!table) return;
+  app.querySelectorAll('.pr-tab').forEach((b) => b.classList.toggle('accent', Number(b.dataset.n) === prSession));
+  const list = PRACTICE[prSession] || [];
+  const rows = state.progress.filter((p) => Number(p.session) === prSession && p.num).sort((a, b) => a.num - b.num);
+  const nums = new Set(rows.map((r) => r.num));
+  state.students.forEach((x) => x.num && nums.add(x.num));
+  const byNum = new Map(rows.map((r) => [r.num, r]));
+  const sorted = [...nums].sort((a, b) => a - b);
+  const cnt = list.map((q) => ({ sub: rows.filter((r) => r.practice?.[q.id]).length, ok: rows.filter((r) => r.practice?.[q.id]?.ok).length }));
+  table.innerHTML = `<thead><tr><th>번호</th><th>별명</th>${list.map((q, i) => `<th title="${esc(q.title)}">${i + 1}. ${esc(q.title)}</th>`).join('')}<th>정답</th></tr></thead><tbody>` +
+    sorted.map((num) => {
+      const r = byNum.get(num);
+      const nick = r?.nick || (state.students.find((x) => x.num === num) || {}).nick || '';
+      let okN = 0;
+      const cells = list.map((q) => {
+        const x = r?.practice?.[q.id];
+        if (!x) return '<td></td>';
+        if (x.ok) okN += 1;
+        const chk = checks[`${r.uid}_${prSession}_${q.id}`];
+        return `<td class="pr-cell ${x.ok ? 'done' : 'sub'}" data-uid="${esc(r.uid)}" data-id="${q.id}">${x.ok ? '✅' : `❌<small>${x.pass ?? 0}/${x.total ?? ''}</small>`}${chk ? '👍' : ''}<small class="muted"> ${x.tries || 1}회</small></td>`;
+      }).join('');
+      return `<tr><td>${num}</td><td>${esc(nick)}</td>${cells}<td><b>${okN}</b></td></tr>`;
+    }).join('') + `<tr class="pr-sum"><td colspan="2">제출 / 정답</td>${cnt.map((c) => `<td>${c.sub} / <b>${c.ok}</b></td>`).join('')}<td></td></tr></tbody>`;
+  table.querySelectorAll('.pr-cell').forEach((td) => { td.onclick = () => openSubmission(td.dataset.uid, td.dataset.id); });
+}
+function openSubmission(uid, id) {
+  const r = state.progress.find((p) => p.uid === uid && Number(p.session) === prSession);
+  const q = (PRACTICE[prSession] || []).find((x) => x.id === id);
+  const x = r?.practice?.[id];
+  if (!x || !q) return;
+  const key = `${uid}_${prSession}_${id}`;
+  const m = h(`<div class="modal"><div class="modal-box wide">
+    <h3>${esc(r.num)}번 ${esc(r.nick || '')} · ${esc(q.title)}</h3>
+    <p>${x.ok ? '✅ 정답' : `❌ 테스트 ${x.pass ?? 0}/${x.total ?? ''} 통과`} · ${x.tries || 1}번째 제출 · ${new Date(x.at).toLocaleTimeString('ko-KR')}</p>
+    <pre class="code-view">${esc(x.code || '')}</pre>
+    <div class="row"><button class="btn accent chk">${checks[key] ? '👍 확인 취소' : '👍 확인했어요'}</button><button class="btn ghost close">닫기</button></div>
+  </div></div>`);
+  m.querySelector('.close').onclick = () => m.remove();
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelector('.chk').onclick = async () => {
+    try { await db.setDoc('config', 'checks', { [key]: !checks[key] }); m.remove(); } catch (e) { alert('저장 실패: ' + e.message); }
+  };
+  document.body.appendChild(m);
+}
+
 function draw() {
   drawParticipation();
+  drawPractice();
   const byNum = new Map();
   const nums = new Set();
   state.progress.forEach((p) => { if (p.num) { nums.add(p.num); byNum.set(`${p.num}_${p.session}`, p); } });
@@ -97,7 +119,7 @@ function draw() {
     <div class="stat"><b>${state.cards.length}</b><span>카드</span></div>
     <div class="stat"><b>${state.games.length}</b><span>출시된 게임</span></div>`;
   const table = app.querySelector(".prog-table");
-  table.innerHTML = `<thead><tr><th>번호</th><th>별명</th>${SESS.map((n) => `<th>${n}</th>`).join('')}<th>합계</th></tr></thead>`;
+  table.innerHTML = `<thead><tr><th>번호</th><th>별명</th>${SESS.map((n) => `<th>${sessLabel(n)}</th>`).join('')}<th>합계</th></tr></thead>`;
   const tb = document.createElement('tbody');
   sorted.forEach((num) => {
     let total = 0;
@@ -123,7 +145,7 @@ function draw() {
   }).sort((a, b) => b.avg - a.avg).map((g) => `<li><b>★ ${g.avg.toFixed(1)}</b> (${g.n}명) ${esc(g.title)} <small class="muted">${esc(g.num)}번 ${esc(g.nick)}</small></li>`).join('') || '<p class="muted">아직 없어요</p>';
   app.querySelector('.rumors').innerHTML = state.rumors.map((r) => `<div class="item"><span class="tag">${esc(r.verdict)}</span> ${esc(r.rumor)} <small class="muted">${esc(r.s1)} / ${esc(r.s2)} · ${esc(r.nick)}</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
   app.querySelector('.thinks').innerHTML = state.progress.filter((p) => p.think).sort((a, b) => a.session - b.session || a.num - b.num)
-    .map((p) => `<div class="item"><span class="tag">${p.session}차시</span> ${esc(p.think)} <small class="muted">${esc(p.num)}번</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
+    .map((p) => `<div class="item"><span class="tag">${sessLabel(p.session)}</span> ${esc(p.think)} <small class="muted">${esc(p.num)}번</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
 }
 
 app.addEventListener('click', (e) => {

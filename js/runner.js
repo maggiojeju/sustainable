@@ -1,5 +1,5 @@
 // 파이썬 실행기: 코드 편집기 + 실행 결과 창 + 입력 칸 (+ turtle·게임 그림판)
-import { createGfx } from './gfx.js?v=41';
+import { createGfx } from './gfx.js?v=42';
 const DEFAULT_PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.27.8/';
 const params = new URLSearchParams(location.search);
 export const PYODIDE_URL = params.get('pyodide') || DEFAULT_PYODIDE;
@@ -118,7 +118,7 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     runBtn.disabled = true;
     stopBtn.disabled = false;
     status.textContent = '파이썬 준비 중… (처음 한 번은 10초쯤 걸려요)';
-    worker = new Worker(new URL('./py-worker.js?v=41', import.meta.url));
+    worker = new Worker(new URL('./py-worker.js?v=42', import.meta.url));
     const id = runId;
     worker.onmessage = (e) => {
       const m = e.data;
@@ -179,4 +179,46 @@ export function createRunner(host, { code = '', onOutput, height = 260, readOnly
     run,
     stop,
   };
+}
+
+// 채점기: 화면 없이 숨은 입력을 넣어 실행하고 결과를 모아 줌 (실습 문제 자동 채점용)
+// tests: [{ in: ['입력1', ...], out: '기대 출력', used: 입력 횟수 }]
+// 돌려주는 값: [{ ok, out, err, used, expected, inputs }]
+export function runTests(code, tests, { timeout = 6000 } = {}) {
+  const norm = (t) => String(t).replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/^\n+|\n+$/g, '');
+  return new Promise((resolve) => {
+    const worker = new Worker(new URL('./py-worker.js?v=42', import.meta.url));
+    const results = [];
+    let i = -1, out = '', err = '', used = 0, timer = null, extra = false;
+    const finish = () => { clearTimeout(timer); worker.terminate(); resolve(results); };
+    const record = (errText) => {
+      const t = tests[i];
+      let got = norm(out);
+      const gl = got.split('\n');
+      const shown = gl.length > 40 ? gl.slice(0, 40).join('\n') + `\n… (${gl.length - 40}줄 더)` : got;
+      const ok = !errText && !extra && got === norm(t.out) && (t.used == null || used === t.used);
+      results.push({ ok, out: shown, err: errText || (extra ? '입력을 기다리는데 더 넣을 값이 없어요. 반복이 끝나지 않는 건 아닌지 확인해 보세요.' : ''), used, expected: norm(t.out), inputs: t.in || [], needUsed: t.used });
+    };
+    const next = () => {
+      i += 1;
+      if (i >= tests.length) { finish(); return; }
+      out = ''; err = ''; used = 0; extra = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => { record('시간이 너무 오래 걸려요. 무한 반복이 아닌지 확인해 보세요.'); for (let k = i + 1; k < tests.length; k++) results.push({ ok: false, out: '', err: '앞 테스트가 끝나지 않아 건너뛰었어요.', used: 0, expected: norm(tests[k].out), inputs: tests[k].in || [] }); finish(); }, timeout);
+      worker.postMessage({ type: 'run', code, indexURL: PYODIDE_URL, fresh: true });
+    };
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'out') { out += m.text + '\n'; if (out.length > 20000) { record('출력이 너무 많아요. 무한 반복이 아닌지 확인해 보세요.'); finish(); } }
+      else if (m.type === 'err') err += m.text + '\n';
+      else if (m.type === 'input') {
+        const ins = tests[i].in || [];
+        if (used < ins.length) { worker.postMessage({ type: 'input', value: String(ins[used]) }); used += 1; }
+        else { extra = true; record(); for (let k = i + 1; k < tests.length; k++) results.push({ ok: false, out: '', err: '앞 테스트가 끝나지 않아 건너뛰었어요.', used: 0, expected: norm(tests[k].out), inputs: tests[k].in || [] }); finish(); }
+      } else if (m.type === 'done') { record(); next(); }
+      else if (m.type === 'error') { record(m.text); next(); }
+    };
+    worker.onerror = () => { results.push({ ok: false, out: '', err: '파이썬을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', expected: '', inputs: [] }); finish(); };
+    next();
+  });
 }
