@@ -1,8 +1,8 @@
-import * as db from './db.js?v=44';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=44';
-import { createRunner, runTests } from './runner.js?v=44';
-import { participation } from './score.js?v=44';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=44';
+import * as db from './db.js?v=45';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=45';
+import { createRunner, runTests } from './runner.js?v=45';
+import { participation } from './score.js?v=45';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=45';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1035,7 +1035,7 @@ function entryBlock(n) {
       <div class="em-arrow">=</div>
       <div><pre class="code-view">${esc(r.py)}</pre><p class="muted small">${esc(r.note || '')}</p></div></div>`).join('')}</div>
     ${e.diff ? `<div class="idea-box"><b>💡 ${esc(e.diff.title)}</b><ul>${e.diff.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-      <div class="em-ex">${e.diff.ex.map(([t, c]) => `<div><p>${esc(t)}</p><pre class="code-view">${esc(c)}</pre></div>`).join('')}</div><p class="idea-ex">둘 다 20, 40, 60, 80도에서 기다리고 100도가 되면 멈춰요. 결과는 같고 말하는 방향만 달라요!</p></div>` : ''}</section>`);
+      <div class="em-ex">${e.diff.ex.map(([t, c]) => `<div><p>${esc(t)}</p><pre class="code-view">${esc(c)}</pre></div>`).join('')}</div>${e.diff.note ? `<p class="idea-ex">${esc(e.diff.note)}</p>` : ''}</div>` : ''}</section>`);
 }
 
 // 2·3교시: 웹앱 안 실습 (자동 채점 + 문제별 제출)
