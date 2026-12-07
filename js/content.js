@@ -1343,11 +1343,11 @@ egg_buy = 0       # 산 계란 개수
 # ✏️ 남편의 해석: "계란이 있으면 (우유를) 6개 사 와"
 if egg == "___":      # ✏️ 계란이 있다고 대답하면? (y 또는 n)
     ___ = 6           # ✏️ 남편은 무엇을 6개로 바꿨을까? (milk 또는 egg_buy)
-print(f"우유 {milk}개, 계란 {egg_buy}개 샀다")`,
-      tests: [{ in: ['y'], out: '우유 6개, 계란 0개 샀다' }, { in: ['n'], out: '우유 1개, 계란 0개 샀다' }],
+print(f"우유를 {___}개 사야겠다.")   # ✏️ 어제 배운 f-string! 중괄호에 우유 개수 변수를 넣어요`,
+      tests: [{ in: ['y'], out: '우유를 6개 사야겠다.' }, { in: ['n'], out: '우유를 1개 사야겠다.' }],
       code: ['\\bif\\b'], codeMsg: ['if를 써야 해요.'],
-      hints: ['계란이 있다 → egg == "y"', '남편은 계란이 있으면 우유(milk)를 6으로 바꿔요. milk = 6'],
-      answer: 'egg = input("마트에 계란 있어? (y/n): ")\nmilk = 1\negg_buy = 0\nif egg == "y":\n    milk = 6\nprint(f"우유 {milk}개, 계란 {egg_buy}개 샀다")' },
+      hints: ['계란이 있다 → egg == "y"', '남편은 계란이 있으면 우유(milk)를 6으로 바꿔요. milk = 6', 'f-string 중괄호 안에 변수 이름을 쓰면 값이 들어가요: f"우유를 {milk}개 사야겠다."'],
+      answer: 'egg = input("마트에 계란 있어? (y/n): ")\nmilk = 1\negg_buy = 0\nif egg == "y":\n    milk = 6\nprint(f"우유를 {milk}개 사야겠다.")' },
     { id: 'c8', title: '프로그래머 남편 ② 아내의 뜻으로 고치기', concept: '조건문 고치기',
       story: '이번엔 아내가 말한 진짜 뜻대로! 우유는 계란과 상관없이 늘 1개, 계란이 있으면 계란을 6개 사 와요. 남편 코드의 노란 줄을 고쳐 보세요.',
       starter: `egg = input("마트에 계란 있어? (y/n): ")
@@ -1355,11 +1355,11 @@ milk = 1
 egg_buy = 0
 if egg == "y":
     milk = 6      # ✏️ 아내의 뜻: 계란이 있으면 "계란을" 6개!
-print(f"우유 {milk}개, 계란 {egg_buy}개 샀다")`,
-      tests: [{ in: ['y'], out: '우유 1개, 계란 6개 샀다' }, { in: ['n'], out: '우유 1개, 계란 0개 샀다' }],
+print(f"우유 {___}개, 계란 {___}개를 사야겠다.")   # ✏️ f-string 빈칸에 우유·계란 개수 변수를 넣어요`,
+      tests: [{ in: ['y'], out: '우유 1개, 계란 6개를 사야겠다.' }, { in: ['n'], out: '우유 1개, 계란 0개를 사야겠다.' }],
       code: ['\\bif\\b'], codeMsg: ['if를 써야 해요.'],
-      hints: ['6개를 사는 건 우유가 아니라 계란(egg_buy)이에요.', 'egg_buy = 6', '말이 애매하면 코드도 틀려요. 그래서 프로그래밍 언어는 뜻이 하나뿐이게 만들어졌어요!'],
-      answer: 'egg = input("마트에 계란 있어? (y/n): ")\nmilk = 1\negg_buy = 0\nif egg == "y":\n    egg_buy = 6\nprint(f"우유 {milk}개, 계란 {egg_buy}개 샀다")' },
+      hints: ['6개를 사는 건 우유가 아니라 계란(egg_buy)이에요.', 'egg_buy = 6', '출력은 f"우유 {milk}개, 계란 {egg_buy}개를 사야겠다."', '말이 애매하면 코드도 틀려요. 그래서 프로그래밍 언어는 뜻이 하나뿐이게 만들어졌어요!'],
+      answer: 'egg = input("마트에 계란 있어? (y/n): ")\nmilk = 1\negg_buy = 0\nif egg == "y":\n    egg_buy = 6\nprint(f"우유 {milk}개, 계란 {egg_buy}개를 사야겠다.")' },
     { id: 'c6', title: '[도전] 3의 배수 박수', concept: '반복 안에 조건 (중첩)',
       story: '1부터 15까지 세다가 3의 배수에서는 숫자 대신 박수! 엔트리의 "반복하기" 블록 안에 "만일" 블록을 끼운 모양이에요.',
       starter: `for i in range(1, 16):
