@@ -1,8 +1,8 @@
-import * as db from './db.js?v=46';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=46';
-import { createRunner, runTests } from './runner.js?v=46';
-import { participation } from './score.js?v=46';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=46';
+import * as db from './db.js?v=47';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=47';
+import { createRunner, runTests } from './runner.js?v=47';
+import { participation } from './score.js?v=47';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=47';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1059,6 +1059,7 @@ function practiceBlock(n) {
     <div class="pr-status"></div>
     <div class="pr-result"></div>
     <ol class="hints" hidden></ol>
+    <div class="pr-peek" hidden><button class="btn ghost pr-peek-btn">🆘 막혔어요: 정답 코드 보고 따라 쓰기</button><pre class="code-view pr-answer" hidden></pre></div>
     <p class="pr-class muted"></p>
   </section>`);
   let cur = 0, hintShown = 0;
@@ -1082,6 +1083,8 @@ function practiceBlock(n) {
     st.innerHTML = !r ? '⬜ 아직 제출하지 않았어요. 빈칸을 채우고 ▶ 실행해 본 뒤 [📤 채점하고 제출]!'
       : r.ok ? `✅ 정답! ${fmtTime(r.at)}에 제출했어요. 선생님 화면에 올라갔어요.${checked ? ' <b class="teacher-ok">👍 선생님 확인</b>' : ''}`
         : `📤 ${fmtTime(r.at)}에 제출했어요. 아직 틀린 곳이 있어요. 고쳐서 다시 제출하면 새로 덮어써요.${checked ? ' <b class="teacher-ok">👍 선생님 확인</b>' : ''}`;
+    const peek = wrap.querySelector('.pr-peek');
+    peek.hidden = present || !p.answer || !r || r.ok || (r.tries || 0) < 2;
     const done = list.filter((x) => pm[x.id]?.ok).length;
     wrap.querySelector('.pr-class').textContent = (classStats ? `우리 반: 이 문제 제출 ${classStats[p.id]?.sub || 0}명 · 정답 ${classStats[p.id]?.ok || 0}명 · ` : '') + `나: ${list.length}문제 중 ${done}문제 정답`;
   };
@@ -1094,6 +1097,7 @@ function practiceBlock(n) {
     const hs = wrap.querySelector('.hints'); hs.innerHTML = ''; hs.hidden = true;
     wrap.querySelector('.hint-btn').disabled = false;
     wrap.querySelector('.pr-result').innerHTML = '';
+    wrap.querySelector('.pr-answer').hidden = true;
     wrap.querySelector('.pr-next').hidden = cur === list.length - 1;
     runner.code = localStorage.getItem(key(cur)) || pmap()[p.id]?.code || p.starter;
     ta.style.height = `${Math.max(200, 50 + runner.code.split('\n').length * 26)}px`;
@@ -1108,6 +1112,13 @@ function practiceBlock(n) {
     if (hintShown >= hs.length) e.target.disabled = true;
   };
   wrap.querySelector('.reset-btn').onclick = () => { if (confirm('이 문제의 처음 코드로 되돌릴까요?')) { runner.code = list[cur].starter; localStorage.removeItem(key(cur)); } };
+  wrap.querySelector('.pr-peek-btn').onclick = () => {
+    const p = list[cur], a = wrap.querySelector('.pr-answer');
+    a.textContent = p.answer; a.hidden = false;
+    const r = pmap()[p.id];
+    if (r && !r.peek) saveProgress(n, { practice: { ...pmap(), [p.id]: { ...r, peek: true } } });
+    toast('정답을 보고 내 코드를 직접 고쳐서 다시 제출해 보세요!');
+  };
   const sub = wrap.querySelector('.pr-submit');
   if (present) sub.hidden = true;
   sub.onclick = async () => {
@@ -1121,7 +1132,7 @@ function practiceBlock(n) {
     sub.disabled = false; sub.textContent = '📤 채점하고 제출';
     const ok = !probs.length && results.length === p.tests.length && results.every((r) => r.ok);
     const prev = pmap()[p.id] || {};
-    const rec = { ok, at: Date.now(), tries: (prev.tries || 0) + 1, code: code.slice(0, 3000), pass: results.filter((r) => r.ok).length, total: p.tests.length };
+    const rec = { ok, at: Date.now(), tries: (prev.tries || 0) + 1, peek: !!prev.peek, code: code.slice(0, 3000), pass: results.filter((r) => r.ok).length, total: p.tests.length };
     await saveProgress(n, { practice: { ...pmap(), [p.id]: rec } });
     if (i !== cur) return;
     resEl.innerHTML = `${probs.map((x) => `<p class="note bad">⚠️ ${esc(x)}</p>`).join('')}

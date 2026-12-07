@@ -390,3 +390,6 @@ body.present .timeline li { grid-template-columns: 200px 1fr; }
 @media (max-width: 760px) { .an-grid { grid-template-columns: 1fr; } }
 .an-line { position: relative; }
 .an-line > .an-badge { position: absolute; left: 2px; top: 1px; width: 17px; height: 17px; font-size: .68rem; margin: 0; }
+.pr-peek{margin-top:8px;padding:8px 10px;border:1px dashed #f0a020;border-radius:10px;background:#fff8e6}
+.pr-peek button{background:#f0a020;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700}
+.pr-peek pre{margin:8px 0 0;white-space:pre-wrap;background:#1e1e2e;color:#f8f8f2;padding:8px;border-radius:8px;font-size:.9em}
