@@ -1,8 +1,8 @@
-import * as db from './db.js?v=42';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=42';
-import { createRunner, runTests } from './runner.js?v=42';
-import { participation } from './score.js?v=42';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=42';
+import * as db from './db.js?v=43';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=43';
+import { createRunner, runTests } from './runner.js?v=43';
+import { participation } from './score.js?v=43';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=43';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1149,7 +1149,7 @@ function practiceBlock(n) {
 function codeythonBlock(n) {
   const c = SESSIONS[n].codeython;
   if (!c) return null;
-  const url = config.codeythonUrl || '';
+  const url = config.codeythonUrl || SITE.codeython;
   const el = h(`<section class="card codeython"><h2>🎮 미션 코드이썬</h2>
     <p>오늘 할 단계: <b>${esc(c.stages)}</b>. 웹앱에서 연습한 반복·조건문으로 캐릭터를 움직여요!</p>
     <form class="row lookup"><input name="num" type="number" min="1" max="40" placeholder="내 번호" required><button class="btn">내 코드이썬 계정 보기</button></form>
