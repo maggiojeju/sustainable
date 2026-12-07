@@ -1,8 +1,8 @@
-import * as db from './db.js?v=45';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=45';
-import { createRunner, runTests } from './runner.js?v=45';
-import { participation } from './score.js?v=45';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=45';
+import * as db from './db.js?v=46';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=46';
+import { createRunner, runTests } from './runner.js?v=46';
+import { participation } from './score.js?v=46';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=46';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1315,6 +1315,43 @@ function awardBlock(n) {
   return el;
 }
 
+
+// 3교시 끝: 완성작 해부하기
+function anatomyBlock() {
+  const A = ANATOMY;
+  const lines = SESSIONS[10].mission.starter.split('\n');
+  const at = new Array(lines.length).fill(-1);
+  let pos = 0;
+  A.parts.forEach((p, i) => {
+    const a = lines.findIndex((l, k) => k >= pos && l.includes(p.from));
+    if (a < 0) return;
+    let b = lines.findIndex((l, k) => k >= a && l.includes(p.to));
+    if (b < 0) b = a;
+    if (p.before) b -= 1;
+    for (let k = a; k <= b; k++) at[k] = i;
+    p._start = a; pos = b + 1;
+  });
+  const code = lines.map((l, k) => {
+    const i = at[k];
+    const badge = i >= 0 && A.parts[i]._start === k ? `<b class="an-badge">${i + 1}</b>` : '';
+    return `<div class="an-line ${i >= 0 ? 'an-p' + i : ''}" ${i >= 0 ? `data-p="${i}" style="background:${A.parts[i].color}"` : ''}><span class="an-no">${k + 1}</span>${badge}${esc(l) || ' '}</div>`;
+  }).join('');
+  const el = h(`<section class="card anatomy"><h2>🔬 ${esc(A.title)}</h2>
+    <p>${esc(A.intro)}</p>
+    <ol class="an-flow">${A.flow.map((f) => `<li>${esc(f)}</li>`).join('')}</ol>
+    <div class="an-grid"><div class="an-code">${code}</div>
+    <div class="an-list">${A.parts.map((p, i) => `<button type="button" class="an-item" data-p="${i}" style="border-left-color:${p.color}"><b><span class="an-badge">${i + 1}</span> ${esc(p.title)}</b><span class="chip">${esc(p.tag)}</span><p>${esc(p.text)}</p></button>`).join('')}</div></div></section>`);
+  const box = el.querySelector('.an-code');
+  const focus = (i) => {
+    el.querySelectorAll('.an-line').forEach((x) => x.classList.toggle('dim', x.dataset.p !== String(i)));
+    el.querySelectorAll('.an-item').forEach((x) => x.classList.toggle('on', x.dataset.p === String(i)));
+    const first = el.querySelector(`.an-line[data-p="${i}"]`);
+    if (first) box.scrollTo({ top: first.offsetTop - 20, behavior: 'smooth' });
+  };
+  el.querySelectorAll('.an-item').forEach((b) => { b.onclick = () => (b.classList.contains('on') ? (el.querySelectorAll('.dim,.an-item.on').forEach((x) => x.classList.remove('dim', 'on'))) : focus(Number(b.dataset.p))); });
+  el.querySelectorAll('.an-line[data-p]').forEach((l) => { l.onclick = () => focus(Number(l.dataset.p)); });
+  return el;
+}
 // 교시별 흐름(steps)이 있는 차시: 단계마다 블록을 모아서 그림
 function blocksForStep(n, k) {
   const s = SESSIONS[n];
@@ -1336,6 +1373,7 @@ function blocksForStep(n, k) {
     push(challengeBlock(n));
   }
   if (k === 'codeython') push(codeythonBlock(n));
+  if (k === 'anatomy') push(anatomyBlock());
   if (k === 'lens') push(lensBlock(n));
   if (k === 'rumorpic') push(rumorPicBlock(n));
   if (k === 'search') push(searchBlock(n));
