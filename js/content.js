@@ -5,6 +5,7 @@ export const SITE = {
   title: '파이썬 환경 지킴이',
   shortLink: '숏.한국/인공지능/애월중',
   learnx: 'https://www.learnx.kr/',
+  codeython: 'https://www.missioncy.co.kr/',
   preSurvey: 'https://newsac.kosac.re.kr/public/survey',
   teacherIntro: '안녕하세요! 이번 수업을 함께할 강사 윤들, 정현주입니다.\n이틀 동안 파이썬으로 쓰레기섬 탈출 게임을 만들어 봐요.',
 };

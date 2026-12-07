@@ -1,6 +1,6 @@
-import * as db from './db.js?v=42';
-import { SESSIONS, PRACTICE, sessLabel } from './content.js?v=42';
-import { participation as participationOf, COLS, RULE } from './score.js?v=42';
+import * as db from './db.js?v=43';
+import { SESSIONS, PRACTICE, sessLabel } from './content.js?v=43';
+import { participation as participationOf, COLS, RULE } from './score.js?v=43';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };

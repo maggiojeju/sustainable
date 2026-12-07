@@ -1,5 +1,5 @@
-import * as db from './db.js?v=42';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=42';
+import * as db from './db.js?v=43';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=43';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -50,7 +50,7 @@ async function render() {
         <label>강사 소개 (1일차 1교시 2번째 화면) <textarea name="teacherIntro" rows="5">${esc(cfg.teacherIntro || SITE.teacherIntro)}</textarea></label>
         <label>사전설문 링크 <input name="preSurveyUrl" value="${esc(cfg.preSurveyUrl || 'https://newsac.kosac.re.kr/public/survey')}"></label>
         <label>사후설문 링크 <input name="postSurveyUrl" value="${esc(cfg.postSurveyUrl || '')}" placeholder="2일차 4교시(프로젝트 기획)에 학생 화면에 나와요"></label>
-        <label>미션 코드이썬 주소 <input name="codeythonUrl" value="${esc(cfg.codeythonUrl || '')}" placeholder="비우면 LearnX로 연결 (LearnX의 '미션! 코드이썬' 링크 주소를 넣으면 바로 열려요)"></label>
+        <label>미션 코드이썬 주소 <input name="codeythonUrl" value="${esc(cfg.codeythonUrl || '')}" placeholder="비우면 https://www.missioncy.co.kr/"></label>
         <button class="btn">저장</button><p class="note"></p>
       </form></section>
 
