@@ -6,7 +6,7 @@ let pendingInput = null;
 function boot(indexURL) {
   if (!pyodideReady) {
     importScripts(indexURL + 'pyodide.js');
-    const libs = ['turtle', 'game'].map((n) => fetch(new URL(`./py/${n}.py?v=43`, self.location)).then((r) => r.text()));
+    const libs = ['turtle', 'game'].map((n) => fetch(new URL(`./py/${n}.py?v=44`, self.location)).then((r) => r.text()));
     pyodideReady = loadPyodide({ indexURL }).then(async (py) => {
       const [turtleSrc, gameSrc] = await Promise.all(libs);
       py.registerJsModule('_gfx', { send: (j) => postMessage({ type: 'gfx', op: JSON.parse(j) }) });

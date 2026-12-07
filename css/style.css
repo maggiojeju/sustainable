@@ -369,3 +369,6 @@ body.present .timeline li { grid-template-columns: 200px 1fr; }
 .pr-table td.pr-cell { cursor: pointer; }
 .pr-table td.sub { background: #fff6e6; }
 .pr-table .pr-sum td { background: #f4f4f8; font-weight: 600; }
+.em-ex { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.em-ex p { margin: 0 0 4px; font-weight: 600; }
+@media (max-width: 640px) { .em-ex { grid-template-columns: 1fr; } }
