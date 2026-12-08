@@ -1,8 +1,8 @@
-import * as db from './db.js?v=51';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=51';
-import { createRunner, runTests } from './runner.js?v=51';
-import { participation } from './score.js?v=51';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=51';
+import * as db from './db.js?v=52';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=52';
+import { createRunner, runTests } from './runner.js?v=52';
+import { participation } from './score.js?v=52';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=52';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -848,10 +848,24 @@ function planningBlock(n) {
         ${GAME_PLAN.fields.map(([k, l, ph]) => `<label class="gp-field"><b>${esc(l)}</b><input name="${k}" placeholder="${esc(ph)}" maxlength="160"></label>`).join('')}
         <label class="gp-field"><b>📝 의사코드 (말로 쓴 코드)</b><textarea name="pseudo" rows="7" placeholder="반복은 '~인 동안 반복:', 조건은 '만약 ~이면:'으로 써 보세요. 예시를 참고해요!" maxlength="1500"></textarea></label>
         <button class="btn accent">📤 기획서 제출</button><span class="muted gp-saved"></span></form></section>
+    <section class="card plan-gallery"><h2>👀 친구들의 게임 기획서</h2><div class="pg-body"><p class="muted">내 기획서를 제출하면 친구들 기획서를 볼 수 있어요.</p></div></section>
   </div>`);
   const pr = localProgress(n);
   const pf = el.querySelector('.plan-form');
   const planKeys = [...GAME_PLAN.fields.map(([k]) => k), 'pseudo'];
+  // 친구들 기획서: 내가 제출한 뒤에만 보여 줌(따라 쓰기 방지). 별명만 표시
+  let planOpen = !!pr.planAt || present, planRows = [];
+  const pgBody = el.querySelector('.pg-body');
+  const drawPlans = () => {
+    if (!planOpen) return;
+    const me = db.currentUser()?.uid;
+    const rows = planRows.filter((r) => r.plan && r.title).sort((a, b) => (b.uid === me) - (a.uid === me) || (b.updatedAt || 0) - (a.updatedAt || 0));
+    pgBody.innerHTML = rows.length ? `<p class="muted">${rows.length}명이 제출했어요. 제목을 누르면 자세히 볼 수 있어요.</p>` + rows.map((r) => `<details class="item pg-item"><summary><b>「${esc(r.title)}」</b> <small class="muted">${esc(r.nick || '')}${r.uid === me ? ' (나)' : ''} · ${esc(r.world || '')}</small></summary>
+      <table class="grid-table gp-table">${GAME_PLAN.fields.filter(([k]) => k !== 'title').map(([k, l]) => `<tr><th>${esc(l)}</th><td>${esc(r[k] || '')}</td></tr>`).join('')}
+      ${r.pseudo ? `<tr><th>📝 의사코드</th><td><pre class="code-view">${esc(r.pseudo)}</pre></td></tr>` : ''}</table></details>`).join('')
+      : '<p class="muted">아직 제출한 친구가 없어요.</p>';
+  };
+  stopWatchers.push(db.watch('responses', (rows) => { planRows = rows.filter((r) => Number(r.session) === n && r.key === 'plan'); drawPlans(); }));
   planKeys.forEach((k) => { if (pr[k]) pf.elements[k].value = pr[k]; });
   if (pr.planAt) pf.querySelector('.gp-saved').textContent = `✅ ${new Date(pr.planAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}에 제출했어요`;
   planKeys.forEach((k) => pf.elements[k].addEventListener('input', () => localStorage.setItem(`draft:plan:${k}`, pf.elements[k].value)));
@@ -861,6 +875,8 @@ function planningBlock(n) {
     const f = new FormData(pf);
     const data = Object.fromEntries(planKeys.map((k) => [k, String(f.get(k) || '').trim()]));
     await saveProgress(n, { ...data, planAt: Date.now() });
+    await saveResponse(n, 'plan', { ...data, plan: true });   // 친구들과 함께 보기 (responses는 학생끼리 읽기 가능)
+    planOpen = true; drawPlans();
     pf.querySelector('.gp-saved').textContent = '✅ 방금 제출했어요. 고쳐서 다시 제출해도 돼요';
     toast('기획서를 제출했어요');
   };
