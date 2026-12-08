@@ -1,5 +1,5 @@
-import * as db from './db.js?v=53';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=53';
+import * as db from './db.js?v=54';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=54';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -63,6 +63,11 @@ async function render() {
       <p>계정 표를 그대로 붙여넣으세요. 열 순서: 번호, 학교명, 학급명, 코드이썬 아이디, 비밀번호, LearnX 아이디, 비밀번호. 머리글 줄은 자동으로 건너뛰어요.</p>
       <textarea class="acc-in" rows="6"></textarea>
       <button class="btn acc-btn">저장</button><p class="note acc-note"></p></section>
+
+    <section class="card"><h2>⛏️ 마인크래프트 에듀케이션 계정 넣기</h2>
+      <p>한 줄에 한 명씩: 번호, 아이디(이메일), 비밀번호를 탭으로 나눠 붙여넣으세요. 다른 계정 정보는 그대로 남아요. 학생은 화면 위 [🔑 내 계정]에서 봐요.</p>
+      <textarea class="mc-in" rows="6" placeholder="1&#9;아이디@학교.kr&#9;비밀번호"></textarea>
+      <button class="btn mc-btn">저장</button><p class="note mc-note"></p></section>
 
     <section class="card"><h2>🧹 학생 게시물 관리</h2><p class="muted">부적절한 게시물을 지울 수 있어요.</p>
       <div class="moderate"></div></section>
@@ -202,9 +207,19 @@ async function render() {
     if (!rows.length) return say(note, '번호로 시작하는 줄이 없어요.', false);
     try {
       for (const c of rows) {
-        await db.setDoc('accounts', String(Number(c[0])), { codeId: c[3] || '', codePw: c[4] || '', learnxId: c[5] || '', learnxPw: c[6] || '' }, false);
+        await db.setDoc('accounts', String(Number(c[0])), { codeId: c[3] || '', codePw: c[4] || '', learnxId: c[5] || '', learnxPw: c[6] || '' });   // 병합 저장: 마인크래프트 계정은 남김
       }
       say(note, `${rows.length}명 계정 저장 완료`);
+    } catch (err) { say(note, '저장 실패: ' + err.message, false); }
+  };
+
+  el.querySelector('.mc-btn').onclick = async () => {
+    const note = el.querySelector('.mc-note');
+    const rows = el.querySelector('.mc-in').value.split('\n').map((l) => l.split(/\t|\s{2,}|,/).map((x) => x.trim()).filter(Boolean)).filter((c) => /^\d+$/.test(c[0]) && c[1]);
+    if (!rows.length) return say(note, '번호로 시작하는 줄이 없어요.', false);
+    try {
+      for (const c of rows) await db.setDoc('accounts', String(Number(c[0])), { mcId: c[1], mcPw: c[2] || '' });
+      say(note, `${rows.length}명 마인크래프트 계정 저장 완료`);
     } catch (err) { say(note, '저장 실패: ' + err.message, false); }
   };
 
