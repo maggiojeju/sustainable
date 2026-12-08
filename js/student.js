@@ -1,8 +1,8 @@
-import * as db from './db.js?v=48';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=48';
-import { createRunner, runTests } from './runner.js?v=48';
-import { participation } from './score.js?v=48';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=48';
+import * as db from './db.js?v=49';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=49';
+import { createRunner, runTests } from './runner.js?v=49';
+import { participation } from './score.js?v=49';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=49';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -1292,7 +1292,7 @@ function reviewBlock(n) {
 // 5교시: 시상 (선생님 화면에서 발표)
 function awardBlock(n) {
   const el = h(`<section class="card award center"><h2>🏆 시상식</h2>
-    <p>이틀 동안 정말 수고했어요! 정답보다 <b>참여</b>에 점수를 더 줬어요.</p>
+    <p>이틀 동안 정말 수고했어요! 오늘(2일차) 참여 점수로 시상해요. 정답보다 <b>참여</b>에 점수를 더 줬어요.</p>
     <div class="aw-body">${canControl ? '<button class="btn accent big aw-go">🥁 결과 발표</button>' : '<p class="muted">선생님 화면을 봐 주세요 👀</p>'}</div></section>`);
   const go = el.querySelector('.aw-go');
   if (go) go.onclick = async () => {
@@ -1301,6 +1301,8 @@ function awardBlock(n) {
     const state = {};
     try { await Promise.all(cols.map(async (c) => { state[c] = await db.listDocs(c).catch(() => []); })); }
     catch (e) { go.textContent = '집계 실패: ' + e.message; return; }
+    // 2일차 점수만으로 시상 (사용자 요청). 세션 번호가 있는 기록은 2일차 차시 것만 셈
+    ['progress', 'responses', 'cards'].forEach((c) => { state[c] = state[c].filter((x) => dayOfSession(x.session) === 2); });
     const rows = participation(state);
     const nameOf = (num) => { const r = rows.find((x) => x.num === Number(num)); return `${num}번 ${r ? r.nick : ''}`; };
     const gameStats = state.games.map((g) => { const r = state.ratings.filter((x) => x.game === g.uid); return { g, n: r.length, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0 }; }).filter((x) => x.n >= 2).sort((a, b) => b.avg - a.avg || b.n - a.n);
