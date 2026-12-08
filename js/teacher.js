@@ -1,5 +1,5 @@
-import * as db from './db.js?v=50';
-import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=50';
+import * as db from './db.js?v=51';
+import { DAYS, SESSIONS, SITE, stepsOf, stepLabel, allSteps, dayOfSession, sessLong } from './content.js?v=51';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -49,7 +49,6 @@ async function render() {
       <form class="stack cfg-info">
         <label>강사 소개 (1일차 1교시 2번째 화면) <textarea name="teacherIntro" rows="5">${esc(cfg.teacherIntro || SITE.teacherIntro)}</textarea></label>
         <label>사전설문 링크 <input name="preSurveyUrl" value="${esc(cfg.preSurveyUrl || 'https://newsac.kosac.re.kr/public/survey')}"></label>
-        <label>사후설문 링크 <input name="postSurveyUrl" value="${esc(cfg.postSurveyUrl || '')}" placeholder="2일차 4교시(프로젝트 기획)에 학생 화면에 나와요"></label>
         <label>미션 코드이썬 주소 <input name="codeythonUrl" value="${esc(cfg.codeythonUrl || '')}" placeholder="비우면 https://www.missioncy.co.kr/"></label>
         <button class="btn">저장</button><p class="note"></p>
       </form></section>
@@ -173,7 +172,7 @@ async function render() {
     e.preventDefault();
     const f = new FormData(e.target);
     try {
-      await db.setDoc('config', 'app', { teacherIntro: f.get('teacherIntro'), preSurveyUrl: f.get('preSurveyUrl').trim(), postSurveyUrl: f.get('postSurveyUrl').trim(), codeythonUrl: f.get('codeythonUrl').trim() });
+      await db.setDoc('config', 'app', { teacherIntro: f.get('teacherIntro'), preSurveyUrl: f.get('preSurveyUrl').trim(), codeythonUrl: f.get('codeythonUrl').trim() });
       say(e.target.querySelector('.note'), '저장했어요.');
     } catch (err) { say(e.target.querySelector('.note'), '저장 실패: ' + err.message, false); }
   };
