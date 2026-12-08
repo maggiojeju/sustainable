@@ -1,8 +1,8 @@
-import * as db from './db.js?v=53';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=53';
-import { createRunner, runTests } from './runner.js?v=53';
-import { participation } from './score.js?v=53';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=53';
+import * as db from './db.js?v=54';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=54';
+import { createRunner, runTests } from './runner.js?v=54';
+import { participation } from './score.js?v=54';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=54';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -93,7 +93,7 @@ function ensureProfile() {
 function renderTopbar() {
   const p = profile();
   const pv = preview ? `<button class="chip ${syncOn() ? 'good' : ''}" id="sync-btn" title="켜 두면 이 화면에서 넘기는 대로 학생 화면이 따라와요">📡 학생 화면 따라오기 ${syncOn() ? 'ON' : 'OFF'}</button> <a class="chip warn" href="?student" title="잠금을 적용해 학생처럼 보기">교사 미리보기 · 학생처럼 보기</a> ` : '';
-  document.getElementById('who').innerHTML = pv + (p.num
+  document.getElementById('who').innerHTML = pv + '<a class="chip" href="#/accounts">🔑 내 계정</a> ' + (p.num
     ? `<button class="chip" id="who-btn">${esc(p.num)}번 · ${esc(p.nick)}</button>`
     : '<button class="chip" id="who-btn">번호 입력</button>');
   document.getElementById('who-btn').onclick = () => { saveProfile({}); ensureProfile(); };
@@ -1572,7 +1572,34 @@ function route() {
   else if (parts[0] === 's') renderSession(Number(parts[1]), parts[2]);
   else if (parts[0] === 'gallery') renderGallery();
   else if (parts[0] === 'play') renderPlay(parts[1]);
+  else if (parts[0] === 'accounts') renderAccounts();
   else renderHome();
+}
+
+// ---------- 내 계정 보기 (LearnX · 코드이썬 · 마인크래프트) ----------
+// 계정은 저장소에 두지 않고 교사 화면에서 붙여넣어 Firestore accounts/{번호}에만 저장
+function renderAccounts() {
+  const el = h(`<div><h1>🔑 내 계정</h1>
+    <section class="card"><form class="row lookup"><input name="num" type="number" min="1" max="40" placeholder="내 번호" required><button class="btn">계정 보기</button></form>
+    <div class="result"></div></section></div>`);
+  const p = profile();
+  if (p.num) el.querySelector('input[name=num]').value = p.num;
+  el.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const num = String(Number(new FormData(e.target).get('num')));
+    const res = el.querySelector('.result');
+    res.textContent = '찾는 중…';
+    try {
+      const a = await db.getDoc('accounts', num);
+      res.replaceChildren();
+      if (!a) { res.textContent = '계정을 찾지 못했어요. 선생님께 알려 주세요.'; return; }
+      if (a.mcId) res.append(h('<h3>⛏️ 마인크래프트 에듀케이션</h3>'), copyBox('아이디(이메일)', a.mcId), copyBox('비밀번호', a.mcPw));
+      if (a.codeId) res.append(h('<h3>🎮 미션 코드이썬</h3>'), copyBox('아이디', a.codeId), copyBox('비밀번호', a.codePw));
+      if (a.learnxId) res.append(h('<h3>📘 LearnX</h3>'), copyBox('아이디', a.learnxId), copyBox('비밀번호', a.learnxPw));
+      if (!res.childElementCount) res.textContent = '이 번호에 등록된 계정이 없어요. 선생님께 알려 주세요.';
+    } catch (err) { res.textContent = '찾지 못했어요: ' + err.message; }
+  };
+  app.replaceChildren(el);
 }
 
 // ---------- 선생님 화면 따라가기 ----------
