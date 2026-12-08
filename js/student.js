@@ -1,8 +1,8 @@
-import * as db from './db.js?v=47';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=47';
-import { createRunner, runTests } from './runner.js?v=47';
-import { participation } from './score.js?v=47';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=47';
+import * as db from './db.js?v=48';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=48';
+import { createRunner, runTests } from './runner.js?v=48';
+import { participation } from './score.js?v=48';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=48';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
