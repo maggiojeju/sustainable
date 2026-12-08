@@ -29,6 +29,7 @@ export function participation(state) {
     r.research += Object.values(p.search || {}).filter(Boolean).length ? 1 : 0;
   });
   state.responses.filter((x) => x.num).forEach((x) => {
+    if (x.nick) { const r = get(x.num); r.nick = r.nick || x.nick; }
     if (x.poll) get(x.num).poll += 1;
     else if (x.key === 'wc') get(x.num).think += 1;
     else if (x.key === 'lens' || x.key === 'rumorpic') get(x.num).research += 1;

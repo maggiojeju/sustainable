@@ -1,13 +1,25 @@
-import * as db from './db.js?v=47';
-import { SESSIONS, PRACTICE, sessLabel } from './content.js?v=47';
-import { participation as participationOf, COLS, RULE } from './score.js?v=47';
+import * as db from './db.js?v=48';
+import { SESSIONS, PRACTICE, DAYS, sessLabel, dayOfSession } from './content.js?v=48';
+import { participation as participationOf, COLS, RULE } from './score.js?v=48';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const state = { progress: [], students: [], cards: [], games: [], facts: [], votes: [], rumors: [], ratings: [], responses: [] };
-const SESS = Object.keys(SESSIONS).map(Number).filter((n) => n > 1);
+const SESS_ALL = Object.keys(SESSIONS).map(Number).filter((n) => n > 1);
+// 일차 보기: 'all' 또는 1·2. 세션 번호가 있는 기록은 그 차시의 일차로 나누고,
+// 세션 번호가 없는 게임·별점·충격 사실·루머·하트는 2일차 활동이라 2일차에 넣음
+let dayView = 2;
+const inDay = (session) => dayView === 'all' || dayOfSession(session) === dayView;
+const day2Only = () => dayView === 'all' || dayView === 2;
+function view() {
+  const v = { students: state.students };
+  ['progress', 'responses', 'cards'].forEach((k) => { v[k] = state[k].filter((x) => inDay(x.session)); });
+  ['games', 'ratings', 'facts', 'rumors', 'votes'].forEach((k) => { v[k] = day2Only() ? state[k] : []; });
+  return v;
+}
+const sessList = () => SESS_ALL.filter((n) => inDay(n));
 
 async function start() {
   const user = await db.init({ teacher: true });
@@ -17,14 +29,15 @@ async function start() {
     return;
   }
   app.replaceChildren(h(`<div>
+    <div class="row day-tabs"><b>보기:</b>${DAYS.map((d) => `<button class="btn day-tab" data-d="${d.day}">${d.label}</button>`).join('')}<button class="btn day-tab" data-d="all">전체</button></div>
     <div class="stats"></div>
-    <section class="card"><h2>🍪 참여도 순위</h2>
+    <section class="card"><h2>🍪 참여도 순위 <small class="muted day-note"></small></h2>
       <p class="muted">정답보다 <b>참여</b>에 점수를 더 줘요. ${RULE}</p>
       <div class="top5"></div>
       <div class="row"><button class="btn small csv-btn">⬇️ 엑셀(CSV)로 내려받기</button></div>
       <div class="table-wrap"><table class="grid-table part-table"></table></div></section>
     <section class="card" id="practice"><h2>📤 웹앱 실습 제출 현황 <small class="muted">칸을 누르면 학생 코드를 보고 👍 확인을 줄 수 있어요 · 🆘 = 두 번 틀린 뒤 정답 코드를 본 학생</small></h2>
-      <div class="row pr-tabs">${Object.keys(PRACTICE).map((n) => `<button class="btn small pr-tab" data-n="${n}">${sessLabel(Number(n))} ${esc(SESSIONS[n].title)}</button>`).join('')}</div>
+      <div class="row pr-tabs"></div>
       <div class="table-wrap"><table class="grid-table pr-table"></table></div></section>
     <section class="card"><h2>차시별 진행 (✅ 미션 클리어 · 숫자 = 맞힌 퀴즈 수)</h2><div class="table-wrap"><table class="grid-table prog-table"></table></div></section>
     <div class="two">
@@ -34,7 +47,10 @@ async function start() {
     <section class="card"><h2>⚖️ 루머 법정 판결</h2><div class="rumors list"></div></section>
     <section class="card"><h2>🤔 생각해 보기 답변</h2><div class="thinks list"></div></section>
   </div>`));
-  app.querySelectorAll('.pr-tab').forEach((b) => { b.onclick = () => { prSession = Number(b.dataset.n); drawPractice(); }; });
+  app.querySelectorAll('.day-tab').forEach((b) => { b.onclick = () => { dayView = b.dataset.d === 'all' ? 'all' : Number(b.dataset.d); draw(); }; });
+  let picked = false;
+  app.querySelectorAll('.day-tab').forEach((b) => b.addEventListener('click', () => { picked = true; }));
+  db.watchDoc('config', 'app', (c) => { if (!picked && c?.currentDay) { dayView = Number(c.currentDay); draw(); } });
   db.watchDoc('config', 'checks', (c) => { checks = c || {}; drawPractice(); });
   Object.keys(state).forEach((col) => db.watch(col, (rows, err) => {
     state[col] = rows;
@@ -44,7 +60,7 @@ async function start() {
 }
 
 let lastRows = [];
-function participation() { return participationOf(state); }
+function participation() { return participationOf(view()); }
 function drawParticipation() {
   const rows = participation();
   lastRows = rows;
@@ -60,7 +76,14 @@ let checks = {};
 function drawPractice() {
   const table = app.querySelector('.pr-table');
   if (!table) return;
-  app.querySelectorAll('.pr-tab').forEach((b) => b.classList.toggle('accent', Number(b.dataset.n) === prSession));
+  const prSess = Object.keys(PRACTICE).map(Number).filter((n) => inDay(n));
+  const tabs = app.querySelector('.pr-tabs');
+  const sec = app.querySelector('#practice');
+  sec.hidden = !prSess.length;
+  if (!prSess.length) return;
+  if (!prSess.includes(prSession)) prSession = prSess[0];
+  tabs.innerHTML = prSess.map((n) => `<button class="btn small pr-tab ${n === prSession ? 'accent' : ''}" data-n="${n}">${sessLabel(n)} ${esc(SESSIONS[n].title)}</button>`).join('');
+  tabs.querySelectorAll('.pr-tab').forEach((b) => { b.onclick = () => { prSession = Number(b.dataset.n); drawPractice(); }; });
   const list = PRACTICE[prSession] || [];
   const rows = state.progress.filter((p) => Number(p.session) === prSession && p.num).sort((a, b) => a.num - b.num);
   const nums = new Set(rows.map((r) => r.num));
@@ -105,19 +128,23 @@ function openSubmission(uid, id) {
 }
 
 function draw() {
+  app.querySelectorAll('.day-tab').forEach((b) => b.classList.toggle('accent', String(dayView) === b.dataset.d));
+  const V = view();
+  const SESS = sessList();
+  app.querySelector('.day-note').textContent = dayView === 'all' ? '· 1·2일차 합계' : `· ${dayView}일차만`;
   drawParticipation();
   drawPractice();
   const byNum = new Map();
   const nums = new Set();
-  state.progress.forEach((p) => { if (p.num) { nums.add(p.num); byNum.set(`${p.num}_${p.session}`, p); } });
+  V.progress.forEach((p) => { if (p.num) { nums.add(p.num); byNum.set(`${p.num}_${p.session}`, p); } });
   state.students.forEach((s) => s.num && nums.add(s.num));
   const sorted = [...nums].sort((a, b) => a - b);
-  const done = state.progress.filter((p) => p.missionDone).length;
+  const done = V.progress.filter((p) => p.missionDone).length;
   app.querySelector('.stats').innerHTML = `
     <div class="stat"><b>${sorted.length}</b><span>참여 학생</span></div>
     <div class="stat"><b>${done}</b><span>미션 클리어</span></div>
-    <div class="stat"><b>${state.cards.length}</b><span>카드</span></div>
-    <div class="stat"><b>${state.games.length}</b><span>출시된 게임</span></div>`;
+    <div class="stat"><b>${V.cards.length}</b><span>카드</span></div>
+    <div class="stat"><b>${V.games.length}</b><span>출시된 게임</span></div>`;
   const table = app.querySelector(".prog-table");
   table.innerHTML = `<thead><tr><th>번호</th><th>별명</th>${SESS.map((n) => `<th>${sessLabel(n)}</th>`).join('')}<th>합계</th></tr></thead>`;
   const tb = document.createElement('tbody');
@@ -136,15 +163,15 @@ function draw() {
   });
   table.appendChild(tb);
 
-  const votes = (id) => state.votes.filter((v) => v.factId === id).length;
-  app.querySelector('.facts').innerHTML = state.facts.map((f) => ({ ...f, v: votes(f.id) })).sort((a, b) => b.v - a.v)
+  const votes = (id) => V.votes.filter((v) => v.factId === id).length;
+  app.querySelector('.facts').innerHTML = V.facts.map((f) => ({ ...f, v: votes(f.id) })).sort((a, b) => b.v - a.v)
     .map((f) => `<li><b>❤️ ${f.v}</b> ${esc(f.fact)} <small class="muted">${esc(f.source)} · ${esc(f.nick)}</small>${f.py ? `<code>${esc(f.py)}</code>` : ''}</li>`).join('') || '<p class="muted">아직 없어요</p>';
-  app.querySelector('.games').innerHTML = state.games.map((g) => {
-    const r = state.ratings.filter((x) => x.game === g.uid);
+  app.querySelector('.games').innerHTML = V.games.map((g) => {
+    const r = V.ratings.filter((x) => x.game === g.uid);
     return { ...g, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0, n: r.length };
   }).sort((a, b) => b.avg - a.avg).map((g) => `<li><b>★ ${g.avg.toFixed(1)}</b> (${g.n}명) ${esc(g.title)} <small class="muted">${esc(g.num)}번 ${esc(g.nick)}</small></li>`).join('') || '<p class="muted">아직 없어요</p>';
-  app.querySelector('.rumors').innerHTML = state.rumors.map((r) => `<div class="item"><span class="tag">${esc(r.verdict)}</span> ${esc(r.rumor)} <small class="muted">${esc(r.s1)} / ${esc(r.s2)} · ${esc(r.nick)}</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
-  app.querySelector('.thinks').innerHTML = state.progress.filter((p) => p.think).sort((a, b) => a.session - b.session || a.num - b.num)
+  app.querySelector('.rumors').innerHTML = V.rumors.map((r) => `<div class="item"><span class="tag">${esc(r.verdict)}</span> ${esc(r.rumor)} <small class="muted">${esc(r.s1)} / ${esc(r.s2)} · ${esc(r.nick)}</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
+  app.querySelector('.thinks').innerHTML = V.progress.filter((p) => p.think).sort((a, b) => a.session - b.session || a.num - b.num)
     .map((p) => `<div class="item"><span class="tag">${sessLabel(p.session)}</span> ${esc(p.think)} <small class="muted">${esc(p.num)}번</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
 }
 
@@ -153,6 +180,6 @@ app.addEventListener('click', (e) => {
   const head = ['번호', '별명', ...COLS.map(([, l]) => l), '점수'];
   const lines = [head, ...lastRows.map((r) => [r.num, r.nick, ...COLS.map(([k]) => r[k] || 0), r.score])].map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
   const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '참여도.csv'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `참여도_${dayView === 'all' ? '전체' : dayView + '일차'}.csv`; a.click();
 });
 start();
