@@ -1,8 +1,8 @@
-import * as db from './db.js?v=49';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=49';
-import { createRunner, runTests } from './runner.js?v=49';
-import { participation } from './score.js?v=49';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=49';
+import * as db from './db.js?v=50';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=50';
+import { createRunner, runTests } from './runner.js?v=50';
+import { participation } from './score.js?v=50';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=50';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -839,12 +839,15 @@ function planningBlock(n) {
         <input name="py" placeholder='파이썬 한 줄 (예: print(1.18 * 22 * 365))' maxlength="200">
         <button class="btn">출품하기</button></form>
       <div class="list facts"></div></section>
-    <section class="card"><h2>🗺️ 우리 조 게임 설계</h2>
+    <section class="card game-plan"><h2>🗺️ 내가 만들 환경 게임 기획서</h2>
+      <p>5교시에 완성할 내 게임을 먼저 글로 설계해요. 모든 게임은 <b>반복</b>(계속 돌아가는 부분)과 <b>조건</b>(상황에 따라 달라지는 부분)으로 만들어져요. 칸을 채우고 [📤 제출]을 누르면 선생님 화면에 올라가요.</p>
+      <details class="gp-example"><summary>👀 예시 보기: 「${esc(GAME_PLAN.example.title)}」</summary>
+        <table class="grid-table gp-table">${GAME_PLAN.fields.map(([k, l]) => `<tr><th>${esc(l)}</th><td>${esc(GAME_PLAN.example[k])}</td></tr>`).join('')}
+          <tr><th>📝 의사코드</th><td><pre class="code-view">${esc(GAME_PLAN.pseudo)}</pre></td></tr></table></details>
       <form class="stack plan-form">
-        <input name="world" placeholder="세계관 (예: 좀비가 된 플라스틱의 섬)" maxlength="80">
-        <input name="boss" placeholder="보스 이름 (예: 페트라곤)" maxlength="40">
-        <textarea name="pseudo" rows="5" placeholder="의사코드: 게임이 어떻게 진행되는지 순서대로 써 보세요" maxlength="1500"></textarea>
-        <button class="btn">저장</button></form></section>
+        ${GAME_PLAN.fields.map(([k, l, ph]) => `<label class="gp-field"><b>${esc(l)}</b><input name="${k}" placeholder="${esc(ph)}" maxlength="160"></label>`).join('')}
+        <label class="gp-field"><b>📝 의사코드 (말로 쓴 코드)</b><textarea name="pseudo" rows="7" placeholder="반복은 '~인 동안 반복:', 조건은 '만약 ~이면:'으로 써 보세요. 예시를 참고해요!" maxlength="1500"></textarea></label>
+        <button class="btn accent">📤 기획서 제출</button><span class="muted gp-saved"></span></form></section>
     <section class="card center"><h2>📋 사후설문</h2><p>선생님 안내에 따라 진행해요.</p>
       <a class="btn accent big post-survey" target="_blank" rel="noopener">사후설문 열기 ↗</a></section>
   </div>`);
@@ -852,8 +855,19 @@ function planningBlock(n) {
   post.href = config.postSurveyUrl || config.preSurveyUrl || SITE.preSurvey;
   const pr = localProgress(n);
   const pf = el.querySelector('.plan-form');
-  ['world', 'boss', 'pseudo'].forEach((k) => { if (pr[k]) pf.elements[k].value = pr[k]; });
-  pf.onsubmit = (e) => { e.preventDefault(); const f = new FormData(pf); saveProgress(n, { world: f.get('world'), boss: f.get('boss'), pseudo: f.get('pseudo') }); toast('저장했어요'); };
+  const planKeys = [...GAME_PLAN.fields.map(([k]) => k), 'pseudo'];
+  planKeys.forEach((k) => { if (pr[k]) pf.elements[k].value = pr[k]; });
+  if (pr.planAt) pf.querySelector('.gp-saved').textContent = `✅ ${new Date(pr.planAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}에 제출했어요`;
+  planKeys.forEach((k) => pf.elements[k].addEventListener('input', () => localStorage.setItem(`draft:plan:${k}`, pf.elements[k].value)));
+  planKeys.forEach((k) => { const d = localStorage.getItem(`draft:plan:${k}`); if (d && !pr[k]) pf.elements[k].value = d; });
+  pf.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(pf);
+    const data = Object.fromEntries(planKeys.map((k) => [k, String(f.get(k) || '').trim()]));
+    await saveProgress(n, { ...data, planAt: Date.now() });
+    pf.querySelector('.gp-saved').textContent = '✅ 방금 제출했어요. 고쳐서 다시 제출해도 돼요';
+    toast('기획서를 제출했어요');
+  };
 
   el.querySelector('.rumor-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -1040,12 +1054,14 @@ function entryBlock(n) {
 
 // 2·3교시: 웹앱 안 실습 (자동 채점 + 문제별 제출)
 let checksCache = {};
-function practiceBlock(n) {
+function practiceBlock(n, opts = {}) {
   const list = PRACTICE[n];
   if (!list || !list.length) return null;
   const pmap = () => localProgress(n).practice || {};
-  const wrap = h(`<section class="card practice">
-    <h2>✍️ 웹앱 실습 <small class="muted">코드를 고치고 ▶ 실행으로 확인 → 📤 채점하고 제출</small></h2>
+  const wrap = h(`<section class="card practice ${opts.quiz ? 'codequiz' : ''}">
+    ${opts.quiz ? `<h2>✍️ 코드 퀴즈 <small class="muted">이틀 동안 배운 문법을 한 번씩 직접 써 봐요 · 시상에 들어가요!</small></h2>
+    <p class="note">${list.length}문제 · 맞힌 문제 수로 순위를 정하고, 같으면 제출 횟수가 적은 사람이 앞서요. 힌트는 봐도 괜찮아요.</p>`
+    : '<h2>✍️ 웹앱 실습 <small class="muted">코드를 고치고 ▶ 실행으로 확인 → 📤 채점하고 제출</small></h2>'}
     <div class="pr-dots">${list.map((p, i) => `<button class="pr-dot" data-i="${i}" title="${esc(p.title)}"><b>${i + 1}</b><span>${esc(p.title)}</span></button>`).join('')}</div>
     <div class="pr-head"><h3 class="pr-title"></h3><span class="chip pr-concept"></span></div>
     <p class="story pr-story"></p>
@@ -1084,7 +1100,7 @@ function practiceBlock(n) {
       : r.ok ? `✅ 정답! ${fmtTime(r.at)}에 제출했어요. 선생님 화면에 올라갔어요.${checked ? ' <b class="teacher-ok">👍 선생님 확인</b>' : ''}`
         : `📤 ${fmtTime(r.at)}에 제출했어요. 아직 틀린 곳이 있어요. 고쳐서 다시 제출하면 새로 덮어써요.${checked ? ' <b class="teacher-ok">👍 선생님 확인</b>' : ''}`;
     const peek = wrap.querySelector('.pr-peek');
-    peek.hidden = present || !p.answer || !r || r.ok || (r.tries || 0) < 2;
+    peek.hidden = opts.quiz || present || !p.answer || !r || r.ok || (r.tries || 0) < 2;
     const done = list.filter((x) => pm[x.id]?.ok).length;
     wrap.querySelector('.pr-class').textContent = (classStats ? `우리 반: 이 문제 제출 ${classStats[p.id]?.sub || 0}명 · 정답 ${classStats[p.id]?.ok || 0}명 · ` : '') + `나: ${list.length}문제 중 ${done}문제 정답`;
   };
@@ -1290,6 +1306,56 @@ function reviewBlock(n) {
 }
 
 // 5교시: 시상 (선생님 화면에서 발표)
+// ---------- 플랜 B: HTML·CSS·JavaScript 클리커 게임 ----------
+function webLabBlock() {
+  const W = WEBLAB;
+  const files = ['html', 'css', 'js'];
+  const label = { html: 'HTML', css: 'CSS', js: 'JavaScript' };
+  const get = (f) => localStorage.getItem(`draft:web:${f}`) ?? W[f];
+  const code = Object.fromEntries(files.map((f) => [f, get(f)]));
+  const done = JSON.parse(localStorage.getItem('draft:web:done') || '{}');
+  const el = h(`<section class="card weblab"><h2>🅱️ 웹페이지 클리커 게임 만들기 <small class="muted">HTML · CSS · JavaScript</small></h2>
+    <p>웹페이지는 세 가지 언어가 힘을 합쳐 만들어요. 고치면 오른쪽 화면이 바로 바뀌어요.</p>
+    <div class="learn-grid">${W.langs.map(([n, r, t]) => `<div class="learn-item"><b>${esc(n)}</b><small class="muted">${esc(r)}</small><p>${esc(t)}</p></div>`).join('')}</div>
+    <div class="wl-main">
+      <div class="wl-edit">
+        <div class="row wl-tabs">${files.map((f, i) => `<button class="btn small wl-tab ${i === 0 ? 'accent' : ''}" data-f="${f}">${label[f]}</button>`).join('')}
+          <button class="btn small ghost wl-reset">처음 코드로</button></div>
+        <textarea class="code wl-code" spellcheck="false"></textarea>
+      </div>
+      <div class="wl-view"><iframe class="wl-frame" sandbox="allow-scripts" title="미리보기"></iframe></div>
+    </div>
+    <h3>🎯 미션</h3>
+    <ol class="wl-missions">${W.missions.map(([tag, t, d], i) => `<li><label><input type="checkbox" data-i="${i}" ${done[i] ? 'checked' : ''}> <span class="tag">${esc(tag)}</span> <b>${esc(t)}</b> <span class="muted">${esc(d)}</span></label></li>`).join('')}</ol>
+    <h3>🐍 파이썬과 비교해 보기</h3>
+    <div class="compare" style="grid-template-columns: 1fr 1fr">${W.compare.map(([n, c]) => `<div><b>${esc(n)}</b><pre class="code-view">${esc(c)}</pre></div>`).join('')}</div>
+  </section>`);
+  let cur = 'html';
+  const ta = el.querySelector('.wl-code');
+  const frame = el.querySelector('.wl-frame');
+  const render = () => {
+    frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${code.css}</style></head><body>${code.html}<script>try{${code.js.replace(/<\/script/gi, '<\\/script')}}catch(e){document.body.insertAdjacentHTML('beforeend','<pre style="color:red;text-align:left">JavaScript 오류: '+e.message+'</pre>')}<\/script></body></html>`;
+  };
+  const show = (f) => {
+    cur = f; ta.value = code[f];
+    el.querySelectorAll('.wl-tab').forEach((b) => b.classList.toggle('accent', b.dataset.f === f));
+  };
+  let t = null;
+  ta.addEventListener('input', () => {
+    code[cur] = ta.value; localStorage.setItem(`draft:web:${cur}`, ta.value);
+    clearTimeout(t); t = setTimeout(render, 400);
+  });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); const s0 = ta.selectionStart; ta.setRangeText('  ', s0, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } });
+  el.querySelectorAll('.wl-tab').forEach((b) => { b.onclick = () => show(b.dataset.f); });
+  el.querySelector('.wl-reset').onclick = () => {
+    if (!confirm(`${label[cur]} 코드를 처음으로 되돌릴까요?`)) return;
+    code[cur] = W[cur]; localStorage.removeItem(`draft:web:${cur}`); show(cur); render();
+  };
+  el.querySelectorAll('.wl-missions input').forEach((c) => { c.onchange = () => { done[c.dataset.i] = c.checked; localStorage.setItem('draft:web:done', JSON.stringify(done)); }; });
+  show('html'); render();
+  return el;
+}
+
 function awardBlock(n) {
   const el = h(`<section class="card award center"><h2>🏆 시상식</h2>
     <p>이틀 동안 정말 수고했어요! 오늘(2일차) 참여 점수로 시상해요. 정답보다 <b>참여</b>에 점수를 더 줬어요.</p>
@@ -1308,10 +1374,16 @@ function awardBlock(n) {
     const gameStats = state.games.map((g) => { const r = state.ratings.filter((x) => x.game === g.uid); return { g, n: r.length, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0 }; }).filter((x) => x.n >= 2).sort((a, b) => b.avg - a.avg || b.n - a.n);
     const best = (k) => [...rows].sort((a, b) => b[k] - a[k] || a.num - b.num).find((r) => r[k] > 0);
     const medal = ['🥇', '🥈', '🥉'];
+    // 코드 퀴즈 순위: 맞힌 문제 수 → 제출 횟수 적은 순 → 마지막 정답 시간 빠른 순
+    const cq = state.progress.filter((p) => Number(p.session) === 10 && p.num && p.practice).map((p) => {
+      const xs = (PRACTICE[10] || []).map((q) => p.practice[q.id]).filter(Boolean);
+      const ok = xs.filter((x) => x.ok);
+      return { num: p.num, nick: p.nick || '', ok: ok.length, tries: xs.reduce((a, x) => a + (x.tries || 1), 0), last: Math.max(0, ...ok.map((x) => x.at || 0)) };
+    }).filter((x) => x.ok > 0).sort((a, b) => b.ok - a.ok || a.tries - b.tries || a.last - b.last);
     const awards = [
+      ...cq.slice(0, 3).map((r, i) => [`${medal[i]} 코드 퀴즈 ${i + 1}위`, `${r.num}번 ${r.nick}`, `${(PRACTICE[10] || []).length}문제 중 ${r.ok}문제 · 제출 ${r.tries}번`]),
       ...rows.slice(0, 3).map((r, i) => [`${medal[i]} 참여왕 ${i + 1}위`, `${r.num}번 ${r.nick}`, `${r.score}점`]),
       gameStats[0] && ['🎮 별점왕', `${gameStats[0].g.num}번 ${gameStats[0].g.nick}`, `「${gameStats[0].g.title}」 ★ ${gameStats[0].avg.toFixed(1)} (${gameStats[0].n}명)`],
-      best('practiceOk') && ['✍️ 실습왕', nameOf(best('practiceOk').num), `실습 정답 ${best('practiceOk').practiceOk}개`],
       best('review') && ['📝 리뷰왕', nameOf(best('review').num), `리뷰 ${best('review').review}개`],
       best('research') && ['🔎 탐정상', nameOf(best('research').num), `조사 ${best('research').research}건`],
     ].filter(Boolean);
@@ -1375,7 +1447,8 @@ function blocksForStep(n, k) {
   push(learnBlock(n, k));
   push(learnExtras(n, k));
   const quizTitle = { warm: '⚡ 시작 퀴즈', mid: '🧩 중간 퀴즈: 결과를 맞혀라', exit: '🏁 마무리 퀴즈' }[k] || '🧠 퀴즈';
-  push(quizBlock(n, k, quizTitle));
+  if (n === 10 && k === 'warm') push(practiceBlock(10, { quiz: true }));   // 5교시 시작은 코드 퀴즈(시상용)
+  else push(quizBlock(n, k, quizTitle));
   push(learnBlock(n, k, true));
   if (k === 'translate') push(translateBlock(n));
   if (k === 'practice') { push(entryBlock(n)); push(practiceBlock(n)); }
@@ -1394,6 +1467,7 @@ function blocksForStep(n, k) {
   if (k === 'think') { push(pygrammarBlock(n)); push(thinkBlock(n)); }
   if (k === 'review') push(reviewBlock(n));
   if (k === 'exit' && s.final) push(h('<section class="card center"><h2>🏆 카훗으로 이틀 복습!</h2><p>선생님 화면의 카훗 PIN을 입력해서 이틀 동안 배운 것을 겨뤄요.</p><a class="btn big" href="https://kahoot.it/" target="_blank" rel="noopener">kahoot.it 열기 ↗</a></section>'));
+  if (k === 'planb') push(webLabBlock());
   if (k === 'award') push(awardBlock(n));
   return out;
 }

@@ -401,7 +401,7 @@ while 분리배출:
   10: {
     title: '환경 보호 프로젝트 구현 및 배포',
     period: '5교시',
-    steps: [['warm', '시작 퀴즈'], ['mission', '게임 완성·출시'], ['review', '친구 게임 리뷰'], ['exit', '카훗'], ['award', '시상']],
+    steps: [['warm', '코드 퀴즈'], ['ai', 'AI로 게임 고치기'], ['mission', '게임 완성·출시'], ['review', '친구 게임 리뷰'], ['planb', '플랜B 웹페이지'], ['exit', '카훗'], ['award', '시상']],
     goal: '게임을 완성하고 친구에게 공유하기',
     learnx: '프로그램 개발 및 배포 → 정리하기',
     think: 'AI가 준 코드가 틀렸을 때, 나는 고칠 수 있었나?',
@@ -1456,4 +1456,222 @@ export const ANATOMY = {
     { from: 'print(f"RESULT|', to: 'print(f"RESULT|', color: '#fff3c4', tag: '출력 (f-string)', title: '결과 카드 줄',
       text: '이 한 줄이 [카드로 만들기]에 쓰이는 결과예요. | 로 칸을 나눠서 이름, 랭크, 턴, HP를 카드에 담아요.' },
   ],
+};
+
+// ===================== 12-08 5교시 추가 (사용자 요청) =====================
+// ① 시작 코드 퀴즈(시상용): 지금까지 배운 문법을 한 번씩 직접 써 보기. break는 아직 안 배움.
+//    채점·제출은 웹앱 실습과 같은 방식(progress.practice), 정답 보기(🆘)는 없음
+PRACTICE[10] = [
+  { id: 'k1', title: 'print로 인사하기', concept: '출력',
+    story: '화면에 안녕 파이썬 을 출력하는 코드를 직접 써 보세요.',
+    starter: `# ✏️ 아래에 print 한 줄을 써요
+`,
+    tests: [{ out: '안녕 파이썬' }],
+    code: ['\\bprint\\s*\\('], codeMsg: ['print( )를 써야 해요.'],
+    hints: ['글자는 따옴표 안에 넣어서 print( ) 괄호 안에 써요.'],
+    answer: 'print("안녕 파이썬")' },
+  { id: 'k2', title: '변수와 f-string', concept: '변수 · f-string',
+    story: 'name 변수에 든 이름을 써서 용사님 환영해요 를 출력해요. 이름을 직접 쓰지 말고 {name}을 써야 해요!',
+    starter: `name = "용사"
+# ✏️ f-string으로 "용사님 환영해요" 출력하기
+`,
+    tests: [{ out: '용사님 환영해요' }],
+    code: ['\\{\\s*name\\s*\\}'], codeMsg: ['f-string 안에 {name}을 넣어야 해요.'],
+    hints: ['따옴표 앞에 f를 붙이면 { } 안의 변수 값이 들어가요.'],
+    answer: 'name = "용사"\nprint(f"{name}님 환영해요")' },
+  { id: 'k3', title: '쿠키 나누기', concept: '몫 // · 나머지 %',
+    story: '쿠키 17개를 친구 5명이 똑같이 나눠요. 한 명이 받는 개수(몫)와 남는 개수(나머지)를 한 줄씩 출력해요.',
+    starter: `cookie = 17
+friends = 5
+print(cookie ___ friends)    # ✏️ 몫
+print(cookie ___ friends)    # ✏️ 나머지`,
+    tests: [{ out: '3\n2' }],
+    code: ['//', '%'], codeMsg: ['몫 기호를 써 보세요.', '나머지 기호를 써 보세요.'],
+    hints: ['3차시 산술 연산: 몫은 슬래시 두 개, 나머지는 퍼센트 기호예요.'],
+    answer: 'cookie = 17\nfriends = 5\nprint(cookie // friends)\nprint(cookie % friends)' },
+  { id: 'k4', title: '내년 나이', concept: '입력 · int',
+    story: '나이를 입력받아 내년 나이를 출력해요. 15를 넣으면 16이 나와야 해요.',
+    starter: `age = ___(input("나이: "))   # ✏️ 글자를 정수로 바꾸는 함수
+print(age + 1)`,
+    tests: [{ in: ['15'], out: '16' }, { in: ['9'], out: '10' }],
+    hints: ['input()으로 받은 값은 글자(str)라서 더하기 전에 정수로 바꿔야 해요.'],
+    answer: 'age = int(input("나이: "))\nprint(age + 1)' },
+  { id: 'k5', title: '누가 더 셀까?', concept: '비교 연산',
+    story: '내 공격력 a가 보스 방어력 b보다 큰지 True/False로 출력해요.',
+    starter: `a = 7
+b = 3
+print(a ___ b)    # ✏️ a가 b보다 크다`,
+    tests: [{ out: 'True' }],
+    code: ['>'], codeMsg: ['"크다" 비교 기호를 써 보세요.'],
+    hints: ['5차시 관계 연산 표를 떠올려 보세요.'],
+    answer: 'a = 7\nb = 3\nprint(a > b)' },
+  { id: 'k6', title: '문 열기 조건', concept: '논리 연산',
+    story: 'HP가 0보다 크고, 열쇠도 있어야 문이 열려요. 둘 다 참일 때만 True가 되게 해요.',
+    starter: `hp = 5
+key = True
+print(hp > 0 ___ key)    # ✏️ 둘 다 참이어야 할 때`,
+    tests: [{ out: 'True' }],
+    code: ['\\band\\b'], codeMsg: ['"그리고"에 해당하는 논리 연산자를 써 보세요.'],
+    hints: ['and는 둘 다 참일 때, or는 하나만 참이어도 True예요.'],
+    answer: 'hp = 5\nkey = True\nprint(hp > 0 and key)' },
+  { id: 'k7', title: '통과일까?', concept: 'if · else',
+    story: '점수가 60 이상이면 통과, 아니면 다시 도전 을 출력해요.',
+    starter: `score = int(input("점수: "))
+if score >= 60:
+    print("통과")
+___    # ✏️ 아니면
+    print("다시 도전")`,
+    tests: [{ in: ['70'], out: '통과' }, { in: ['50'], out: '다시 도전' }],
+    code: ['\\belse\\b'], codeMsg: ['"아니면"에 해당하는 단어를 써 보세요.'],
+    hints: ['"아니면"은 조건을 쓰지 않고, 끝에 콜론(:)을 붙여요.'],
+    answer: 'score = int(input("점수: "))\nif score >= 60:\n    print("통과")\nelse:\n    print("다시 도전")' },
+  { id: 'k8', title: '체력 상태', concept: 'if · elif · else',
+    story: 'HP가 70 이상이면 튼튼, 30 이상이면 조심, 그보다 낮으면 위험 을 출력해요.',
+    starter: `hp = int(input("HP: "))
+if hp >= 70:
+    print("튼튼")
+___ hp >= 30:    # ✏️ 앞 조건이 아닐 때 다시 검사
+    print("조심")
+else:
+    print("위험")`,
+    tests: [{ in: ['80'], out: '튼튼' }, { in: ['50'], out: '조심' }, { in: ['10'], out: '위험' }],
+    code: ['\\belif\\b'], codeMsg: ['if 다음에 조건을 하나 더 검사하는 단어를 써 보세요.'],
+    hints: ['if와 else 사이에 들어가는 조건문이에요.'],
+    answer: 'hp = int(input("HP: "))\nif hp >= 70:\n    print("튼튼")\nelif hp >= 30:\n    print("조심")\nelse:\n    print("위험")' },
+  { id: 'k9', title: '1부터 5까지', concept: 'for · range',
+    story: '반복문으로 1, 2, 3, 4, 5를 한 줄씩 출력해요.',
+    starter: `for i in range(___):    # ✏️ 1부터 5까지
+    print(i)`,
+    tests: [{ out: '1\n2\n3\n4\n5' }],
+    code: ['\\bfor\\b'], codeMsg: ['for 반복문을 써야 해요.'],
+    hints: ['range(시작, 끝)은 끝 숫자 바로 앞에서 멈춰요.'],
+    answer: 'for i in range(1, 6):\n    print(i)' },
+  { id: 'k10', title: '발사 카운트다운', concept: 'while',
+    story: 'n이 0보다 큰 동안 n을 출력하고 1씩 줄여요. 끝나면 발사! 를 출력해요.',
+    starter: `n = 3
+while n ___ 0:    # ✏️ 0보다 큰 동안
+    print(n)
+    n = n - 1
+print("발사!")`,
+    tests: [{ out: '3\n2\n1\n발사!' }],
+    code: ['\\bwhile\\b'], codeMsg: ['while 반복문을 써야 해요.'],
+    hints: ['조건이 참인 동안 계속 반복해요. "크다" 기호는?'],
+    answer: 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1\nprint("발사!")' },
+  { id: 'k11', title: '[도전] 짝수만 출력', concept: '반복 + 조건',
+    story: '1부터 10까지 돌면서 짝수만 출력해요. 반복문 안에 조건문!',
+    starter: `for i in range(1, 11):
+    if i % 2 == ___:    # ✏️ 짝수는 2로 나눈 나머지가?
+        print(i)`,
+    tests: [{ out: '2\n4\n6\n8\n10' }],
+    code: ['\\bfor\\b', '\\bif\\b'], codeMsg: ['for를 써야 해요.', 'if를 써야 해요.'],
+    hints: ['8 % 2, 6 % 2 를 계산해 보세요.'],
+    answer: 'for i in range(1, 11):\n    if i % 2 == 0:\n        print(i)' },
+];
+
+// ② 생성형 AI로 내 게임 고치기 (5교시 'ai' 단계 알아보기 카드)
+LEARN[10] = [
+  { stage: 'ai', title: '생성형 AI에게 내 게임 고쳐 달라고 주문하기',
+    intro: 'AI는 코드를 빨리 써 주지만, 무엇을 원하는지는 내가 정확히 말해야 해요. 프로그래머 남편 이야기처럼 말이 애매하면 AI도 엉뚱하게 고쳐요!',
+    items: [
+      ['🎯', '① 하나만, 구체적으로', '"재밌게 해 줘" ✕ → "보스 HP가 절반 아래로 내려가면 보스가 화난 대사를 한 번 말하게 해 줘" ○. 한 번에 한 가지만 부탁해요.'],
+      ['📋', '② 내 코드를 함께 주기', '"아래 파이썬 코드를 고쳐 줘" 다음에 내 코드를 통째로 붙여 넣어요. 어디를 바꾸고 싶은지 줄이나 변수 이름(boss_hp, BOSS_TALK)으로 짚어 주면 더 정확해요.'],
+      ['🧱', '③ 조건 걸기', '"우리가 배운 print, 변수, input, if, for, while만 써 줘", "game 모듈 줄과 RESULT| 줄은 지우지 마", "바뀐 줄에 주석 달아 줘"처럼 지켜야 할 규칙을 같이 말해요.'],
+      ['▶️', '④ 붙여 넣고 바로 실행', '받은 코드를 웹앱에 붙여 넣고 ▶ 실행! 오류가 나면 빨간 오류 메시지를 그대로 복사해서 "이 오류가 났어"라고 다시 물어봐요.'],
+      ['🔍', '⑤ 이해하고 쓰기', '바뀐 줄을 찾아서 "이 줄은 왜 있어?"라고 물어보세요. 설명 못 하는 코드는 내 게임이 아니에요. 리뷰할 때 친구가 물어볼 수도 있어요!'],
+      ['⚠️', '⑥ 자주 생기는 문제', '들여쓰기가 깨지면 IndentationError → 칸을 맞춰요. 숫자를 input으로 받으면 int( )를 잊지 마요. while이 안 끝나면 ■ 멈추기를 누르고 조건이 바뀌는지 확인해요.'],
+      ['🔒', '⑦ 개인정보는 빼고', '내 이름, 학교, 전화번호, 친구 이름은 AI에게 보내지 않아요. 게임 속 이름은 별명으로!'],
+    ],
+    compare: { title: '주문 예시: 이렇게 바꿔 말해 보세요', cols: [
+      ['😕 애매한 주문', '보스 더 세게 해 줘'],
+      ['😀 좋은 주문', '아래 코드에서 보스 HP(boss_hp)가\n50 이하가 되면 "크아아! 분노 모드!"를\n한 번만 출력하게 고쳐 줘.\nif와 변수만 쓰고, 바뀐 줄에 주석을 달아 줘.\n\n(여기에 내 코드 붙여 넣기)'],
+    ] },
+    fun: '주문 아이디어: 보스 대사 바꾸기, 맞히면 랜덤 데미지, 3번 연속 맞히면 콤보 메시지, 문제 하나 추가하기, 승리하면 별 그림 출력하기.' },
+];
+
+// ③ 플랜 B: 웹페이지 클리커 게임 (HTML · CSS · JavaScript). 사용자 요청: 클리커 게임과 글자·색깔 바꾸기 정도
+export const WEBLAB = {
+  html: `<h1 id="title">쓰레기 줍기 클리커</h1>
+<p id="msg">버튼을 눌러 쓰레기를 주워요!</p>
+<button id="btn">🗑️ 줍기</button>
+<p>주운 쓰레기: <b id="count">0</b>개</p>`,
+  css: `body {
+  background: lightblue;
+  text-align: center;
+  font-family: sans-serif;
+}
+h1 {
+  color: navy;
+}
+button {
+  background: orange;
+  color: white;
+  font-size: 30px;
+  padding: 15px 30px;
+  border: none;
+  border-radius: 15px;
+}`,
+  js: `let count = 0;
+const btn = document.getElementById("btn");
+const countText = document.getElementById("count");
+const msg = document.getElementById("msg");
+
+btn.onclick = function () {
+  count = count + 1;
+  countText.textContent = count;
+  if (count >= 10) {
+    msg.textContent = "바다가 깨끗해지고 있어요! 🐢";
+  }
+};`,
+  langs: [
+    ['HTML', '무엇이 있는지', '페이지의 뼈대예요. 제목 <h1>, 글 <p>, 버튼 <button>처럼 태그로 내용을 적어요.'],
+    ['CSS', '어떻게 보일지', '꾸미기 담당이에요. 색깔(color, background), 글자 크기(font-size), 모서리(border-radius)를 정해요.'],
+    ['JavaScript', '어떻게 움직일지', '동작 담당이에요. 버튼을 누르면 숫자를 올리는 것처럼 반응을 만들어요. 이름은 비슷하지만 Java와는 다른 언어예요!'],
+  ],
+  missions: [
+    ['HTML', '제목 글자 바꾸기', '<h1> 안의 글자를 내 게임 이름으로 바꿔요.'],
+    ['HTML', '버튼 글자 바꾸기', '🗑️ 줍기 를 다른 이모지와 말로 바꿔요.'],
+    ['CSS', '배경색 바꾸기', 'body의 background를 lightgreen, pink, #ffe4b5 같은 색으로 바꿔요.'],
+    ['CSS', '버튼 꾸미기', 'button의 background 색과 font-size를 바꿔 보세요.'],
+    ['JS', '한 번에 2개씩', 'count = count + 1 을 바꿔서 한 번 누를 때 2개씩 올라가게 해요.'],
+    ['JS', '목표 메시지 바꾸기', 'if 안의 숫자(10)와 메시지를 바꿔요. 파이썬 if와 뭐가 다른지 찾아보세요: 괄호 ( ), 중괄호 { }, 세미콜론 ;'],
+    ['도전', '색깔도 바뀌게', 'if 안에 document.body.style.background = "gold"; 를 넣으면 목표를 달성했을 때 배경색이 바뀌어요.'],
+  ],
+  compare: [['파이썬', 'count = count + 1\nif count >= 10:\n    print("성공!")'], ['JavaScript', 'count = count + 1;\nif (count >= 10) {\n  msg.textContent = "성공!";\n}']],
+};
+
+// ④ 4교시: 내가 만들 환경 게임 기획서 (사용자 요청 12-08). progress(9)에 저장, 대시보드 '게임 기획서'에 표시
+// 키 world·boss·pseudo는 예전 조별 설계 칸과 같은 이름을 그대로 씀
+export const GAME_PLAN = {
+  fields: [
+    ['title', '🎮 게임 제목', '예: 쓰레기섬 탈출'],
+    ['world', '🌏 어떤 환경 문제?', '예: 바다에 버려진 플라스틱이 섬처럼 쌓였다'],
+    ['hero', '🦸 주인공', '예: 분리배출 용사 (나)'],
+    ['boss', '👾 보스·적', '예: 페트병 괴물 페트라곤'],
+    ['goal', '🎯 목표', '예: 분리배출 퀴즈를 맞혀 보스 HP를 0으로'],
+    ['loop', '🔁 반복: 무엇을 계속 반복할까?', '예: 보스와 내 HP가 남아 있는 동안 문제를 하나씩 낸다 (while)'],
+    ['cond', '🔀 조건: 언제 무엇이 달라질까?', '예: 정답이면 보스 HP -30, 틀리면 내 HP -1 (if-else)'],
+    ['win', '🏆 이기는 조건', '예: 보스 HP가 0 이하'],
+    ['lose', '💀 지는 조건', '예: 내 HP가 0'],
+    ['ending', '🎬 엔딩 문구', '예: 섬이 깨끗해졌다! 바다거북이 돌아왔어요 🐢'],
+  ],
+  example: {
+    title: '미세먼지 대탈출',
+    world: '학교 앞 공기가 미세먼지로 뿌옇다',
+    hero: '마스크 쓴 학생 탐험가',
+    boss: '먼지 대마왕 더스티',
+    goal: '공기 지키는 습관 퀴즈를 맞혀 먼지 수치를 0으로',
+    loop: '먼지 수치가 0보다 크고 내 체력이 남아 있는 동안 퀴즈를 낸다 (while)',
+    cond: '맞히면 먼지 수치 -20, 틀리면 체력 -1. 먼지 수치가 50 이하가 되면 "더스티가 약해졌다!" 출력 (if-elif-else)',
+    win: '먼지 수치가 0 이하',
+    lose: '체력이 0',
+    ending: '하늘이 파랗게 개었다! 오늘은 운동장 체육 OK 😀',
+  },
+  pseudo: `먼지 = 100, 체력 = 3
+먼지 > 0 그리고 체력 > 0 인 동안 반복:
+    퀴즈 하나 묻기 (input)
+    만약 정답이면: 먼지 = 먼지 - 20
+    아니면: 체력 = 체력 - 1
+    만약 먼지 <= 50 이면: "더스티가 약해졌다!" 출력
+만약 먼지 <= 0 이면: 엔딩 문구 출력
+아니면: "GAME OVER" 출력`,
 };

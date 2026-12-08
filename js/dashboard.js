@@ -1,6 +1,6 @@
-import * as db from './db.js?v=49';
-import { SESSIONS, PRACTICE, DAYS, sessLabel, dayOfSession } from './content.js?v=49';
-import { participation as participationOf, COLS, RULE } from './score.js?v=49';
+import * as db from './db.js?v=50';
+import { SESSIONS, PRACTICE, GAME_PLAN, DAYS, sessLabel, dayOfSession } from './content.js?v=50';
+import { participation as participationOf, COLS, RULE } from './score.js?v=50';
 
 const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -45,6 +45,7 @@ async function start() {
       <section class="card"><h2>🎮 게임 별점 순위</h2><ol class="games"></ol></section>
     </div>
     <section class="card"><h2>⚖️ 루머 법정 판결</h2><div class="rumors list"></div></section>
+    <section class="card plans-sec"><h2>🗺️ 내 환경 게임 기획서 <small class="muted">4교시 제출</small></h2><div class="plans list"></div></section>
     <section class="card"><h2>🤔 생각해 보기 답변</h2><div class="thinks list"></div></section>
   </div>`));
   app.querySelectorAll('.day-tab').forEach((b) => { b.onclick = () => { dayView = b.dataset.d === 'all' ? 'all' : Number(b.dataset.d); draw(); }; });
@@ -171,6 +172,11 @@ function draw() {
     return { ...g, avg: r.length ? r.reduce((s, x) => s + x.stars, 0) / r.length : 0, n: r.length };
   }).sort((a, b) => b.avg - a.avg).map((g) => `<li><b>★ ${g.avg.toFixed(1)}</b> (${g.n}명) ${esc(g.title)} <small class="muted">${esc(g.num)}번 ${esc(g.nick)}</small></li>`).join('') || '<p class="muted">아직 없어요</p>';
   app.querySelector('.rumors').innerHTML = V.rumors.map((r) => `<div class="item"><span class="tag">${esc(r.verdict)}</span> ${esc(r.rumor)} <small class="muted">${esc(r.s1)} / ${esc(r.s2)} · ${esc(r.nick)}</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
+  const plans = V.progress.filter((p) => Number(p.session) === 9 && p.num && (p.planAt || p.title || p.pseudo)).sort((a, b) => a.num - b.num);
+  app.querySelector('.plans-sec').hidden = !day2Only();
+  app.querySelector('.plans').innerHTML = plans.map((p) => `<details class="item"><summary><b>${esc(p.num)}번 ${esc(p.nick || '')}</b> · 「${esc(p.title || '제목 없음')}」 <small class="muted">${esc(p.world || '')}</small></summary>
+    <table class="grid-table gp-table">${GAME_PLAN.fields.filter(([k]) => k !== 'title').map(([k, l]) => `<tr><th>${esc(l)}</th><td>${esc(p[k] || '')}</td></tr>`).join('')}
+    <tr><th>📝 의사코드</th><td><pre class="code-view">${esc(p.pseudo || '')}</pre></td></tr></table></details>`).join('') || '<p class="muted">아직 제출한 기획서가 없어요</p>';
   app.querySelector('.thinks').innerHTML = V.progress.filter((p) => p.think).sort((a, b) => a.session - b.session || a.num - b.num)
     .map((p) => `<div class="item"><span class="tag">${sessLabel(p.session)}</span> ${esc(p.think)} <small class="muted">${esc(p.num)}번</small></div>`).join('') || '<p class="muted">아직 없어요</p>';
 }
