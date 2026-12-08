@@ -1,8 +1,8 @@
-import * as db from './db.js?v=50';
-import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=50';
-import { createRunner, runTests } from './runner.js?v=50';
-import { participation } from './score.js?v=50';
-import { parseCard, drawCard, downloadCanvas } from './cards.js?v=50';
+import * as db from './db.js?v=51';
+import { SITE, DAYS, SESSIONS, ORIENTATION_STEPS, PARTS, LEARN, OLD_STARTERS, DEBUG, POLLS, THINK_HELP, CHALLENGES, PYGRAMMAR, PG_CARDS, ENTRY, PRACTICE, RESEARCH, ANATOMY, WEBLAB, GAME_PLAN, stepsOf, stepLabel, stepPos, dayOfSession, allSteps, sessLabel, sessLong } from './content.js?v=51';
+import { createRunner, runTests } from './runner.js?v=51';
+import { participation } from './score.js?v=51';
+import { parseCard, drawCard, downloadCanvas } from './cards.js?v=51';
 
 const app = document.getElementById('app');
 const bannerEl = document.getElementById('banner');
@@ -848,11 +848,7 @@ function planningBlock(n) {
         ${GAME_PLAN.fields.map(([k, l, ph]) => `<label class="gp-field"><b>${esc(l)}</b><input name="${k}" placeholder="${esc(ph)}" maxlength="160"></label>`).join('')}
         <label class="gp-field"><b>📝 의사코드 (말로 쓴 코드)</b><textarea name="pseudo" rows="7" placeholder="반복은 '~인 동안 반복:', 조건은 '만약 ~이면:'으로 써 보세요. 예시를 참고해요!" maxlength="1500"></textarea></label>
         <button class="btn accent">📤 기획서 제출</button><span class="muted gp-saved"></span></form></section>
-    <section class="card center"><h2>📋 사후설문</h2><p>선생님 안내에 따라 진행해요.</p>
-      <a class="btn accent big post-survey" target="_blank" rel="noopener">사후설문 열기 ↗</a></section>
   </div>`);
-  const post = el.querySelector('.post-survey');
-  post.href = config.postSurveyUrl || config.preSurveyUrl || SITE.preSurvey;
   const pr = localProgress(n);
   const pf = el.querySelector('.plan-form');
   const planKeys = [...GAME_PLAN.fields.map(([k]) => k), 'pseudo'];
